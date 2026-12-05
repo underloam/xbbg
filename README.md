@@ -26,6 +26,15 @@
 Latest release: xbbg==1.8.1 (release: [notes](https://github.com/underloam/xbbg/releases/tag/v1.8.1))
 <!-- xbbg:latest-release-end -->
 
+<p>
+  <a href="https://capitula.io/?utm_source=xbbg&utm_medium=readme&utm_campaign=xbbg-card">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/underloam/xbbg/main/.github/assets/capitula-card-dark.svg">
+      <img src="https://raw.githubusercontent.com/underloam/xbbg/main/.github/assets/capitula-card-light.svg" alt="Capitula: classic books as short animated chapters. From the xbbg maintainers. capitula.io" width="100%">
+    </picture>
+  </a>
+</p>
+
 > This `main` branch is the Rust-powered v1 release. For the legacy pure-Python line, use [`release/0.x`](https://github.com/underloam/xbbg/tree/release/0.x).
 
 > **Important:** xbbg is an independent open-source project. It is not affiliated with, endorsed by, sponsored by, or approved by Bloomberg Finance L.P. or its affiliates. Bloomberg, Bloomberg Terminal, B-PIPE, BQL, and related names are trademarks or service marks of their respective owners. xbbg does not grant access to Bloomberg services, data, software, licenses, credentials, or entitlements; users must obtain and use those separately under their own Bloomberg agreements and applicable policies.
