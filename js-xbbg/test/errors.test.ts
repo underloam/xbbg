@@ -42,10 +42,15 @@ describe('sdk request provenance', () => {
           request_id: 'req-label',
           service: '//synthetic/refdata',
         };
+        // The native message names the SDK IDs in their own bracket after the label.
+        const sdkIds =
+          count === 1
+            ? `[bloomberg_request_id=${ids[0]}]`
+            : `[bloomberg_request_ids=${ids.slice(0, count).join(',')}]`;
         const message =
           code === 'TIMEOUT'
-            ? 'Request timed out [request_id=req-label]'
-            : 'Request failed on //synthetic/refdata::SyntheticRequest [request_id=req-label]';
+            ? `Request timed out [request_id=req-label] ${sdkIds}`
+            : `Request failed on //synthetic/refdata::SyntheticRequest [request_id=req-label] ${sdkIds}`;
         const source = new Error(
           `[XBBG:${code}] [XBBG_CONTEXT]${JSON.stringify(context)}\n${message}`,
         );
@@ -97,6 +102,28 @@ describe('sdk request provenance', () => {
     expect(error.request_id).toBe('req-label');
     expect(error.bloomberg_request_id).toBeUndefined();
     expect(error.bloomberg_request_ids).toBeUndefined();
+  });
+
+  it('reads only the xbbg label when the message also names SDK request IDs', () => {
+    for (const sdkIds of [
+      '[bloomberg_request_id=sdk-synthetic]',
+      '[bloomberg_request_ids=sdk-synthetic-a,sdk-synthetic-z]',
+    ]) {
+      for (const message of [
+        `Request failed on //synthetic/refdata::SyntheticRequest [request_id=req-label] ${sdkIds} - synthetic failure`,
+        `Request timed out [request_id=req-label] ${sdkIds}`,
+      ]) {
+        const code = message.startsWith('Request timed out') ? 'TIMEOUT' : 'REQUEST';
+        for (const source of [new Error(`[XBBG:${code}] ${message}`), new Error(message)]) {
+          const error = wrapError(source);
+          if (!(error instanceof BlpRequestError || error instanceof BlpTimeoutError)) {
+            throw new Error('expected request or timeout error');
+          }
+          expect(error.message).toBe(message);
+          expect(error.request_id).toBe('req-label');
+        }
+      }
+    }
   });
 });
 

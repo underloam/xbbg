@@ -497,7 +497,7 @@ mod tests {
         assert_eq!(error.kind, HostErrorKind::Request);
         assert_eq!(
             error.message,
-            "Request failed on //blp/refdata::ReferenceDataRequest [request_id=label-1] - category=BAD_SEC"
+            "Request failed on //blp/refdata::ReferenceDataRequest [request_id=label-1] [bloomberg_request_ids=sdk-a,sdk-b] - category=BAD_SEC"
         );
         assert_eq!(error.context.service.as_deref(), Some("//blp/refdata"));
         assert_eq!(
@@ -605,7 +605,10 @@ mod tests {
             bloomberg_request_ids: vec![Arc::from("sdk-1")],
         });
         assert_eq!(error.kind, HostErrorKind::Timeout);
-        assert_eq!(error.message, "Request timed out [request_id=r1]");
+        assert_eq!(
+            error.message,
+            "Request timed out [request_id=r1] [bloomberg_request_id=sdk-1]"
+        );
         assert_eq!(error.context.request_id.as_deref(), Some("r1"));
         assert_eq!(error.context.bloomberg_request_ids, ["sdk-1"]);
         assert_eq!(error.context.service, None);

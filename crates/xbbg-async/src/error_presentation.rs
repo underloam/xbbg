@@ -11,7 +11,8 @@ use crate::BlpAsyncError;
 
 /// Borrow a core error's host-facing message without allocating a buffer.
 ///
-/// Request failures retain their full service, request, and source context.
+/// Request failures retain their full service, request, and source context,
+/// including the SDK-assigned request IDs.
 /// Other variants preserve the core error's existing [`Display`] behavior.
 /// Formatting stops immediately when the destination rejects further output.
 pub fn blp_error_display(error: &BlpError) -> impl Display + '_ {
@@ -28,6 +29,7 @@ impl Display for BlpErrorDisplay<'_> {
             cid,
             label,
             request_id,
+            bloomberg_request_ids,
             source,
             ..
         } = self.0
@@ -45,6 +47,7 @@ impl Display for BlpErrorDisplay<'_> {
         if let Some(request_id) = request_id {
             write!(formatter, " [request_id={request_id}]")?;
         }
+        write_bloomberg_request_ids(formatter, bloomberg_request_ids)?;
         if let Some(label) = label {
             write!(formatter, " - {label}")?;
         }
@@ -154,6 +157,8 @@ impl ErrorPresentation {
                 if let Some(label) = &request_id {
                     write!(message, " [request_id={label}]").expect("writing to a String");
                 }
+                write_bloomberg_request_ids(&mut message, &bloomberg_request_ids)
+                    .expect("writing to a String");
                 request_context = Some(RequestErrorContext {
                     service: None,
                     operation: None,
@@ -290,6 +295,24 @@ fn request_failure_is_limit(label: Option<&str>) -> bool {
     })
 }
 
+/// Name the SDK-assigned request IDs, the ones Bloomberg support can look up, in
+/// their own bracket after xbbg's `[request_id=…]` label, so the label bracket
+/// still parses on its own. One ID takes the singular key and several the
+/// plural, listed in the error's order, as the result metadata keys do.
+fn write_bloomberg_request_ids(out: &mut impl Write, ids: &[std::sync::Arc<str>]) -> fmt::Result {
+    let Some((first, rest)) = ids.split_first() else {
+        return Ok(());
+    };
+    if rest.is_empty() {
+        return write!(out, " [bloomberg_request_id={first}]");
+    }
+    write!(out, " [bloomberg_request_ids={first}")?;
+    for id in rest {
+        write!(out, ",{id}")?;
+    }
+    out.write_char(']')
+}
+
 fn format_error_msg(
     base: &str,
     label: Option<&str>,
@@ -335,30 +358,89 @@ mod tests {
     #[test]
     fn request_and_timeout_context_keep_sdk_ids_separate_from_labels() {
         for style in [ErrorStyle::Python, ErrorStyle::JavaScript] {
-            for error in [
-                BlpError::RequestFailure {
-                    service: "//synthetic/refdata".into(),
-                    operation: Some("SyntheticRequest".into()),
-                    cid: None,
-                    label: Some("synthetic failure".into()),
-                    request_id: Some("req-label".into()),
-                    bloomberg_request_ids: vec![std::sync::Arc::from("sdk-synthetic")],
-                    source: None,
-                },
-                BlpError::RequestTimeout {
-                    request_id: Some("req-label".into()),
-                    bloomberg_request_ids: vec![std::sync::Arc::from("sdk-synthetic")],
-                },
+            for (error, expected) in [
+                (
+                    BlpError::RequestFailure {
+                        service: "//synthetic/refdata".into(),
+                        operation: Some("SyntheticRequest".into()),
+                        cid: None,
+                        label: Some("synthetic failure".into()),
+                        request_id: Some("req-label".into()),
+                        bloomberg_request_ids: vec![std::sync::Arc::from("sdk-synthetic")],
+                        source: None,
+                    },
+                    "Request failed on //synthetic/refdata::SyntheticRequest [request_id=req-label] [bloomberg_request_id=sdk-synthetic] - synthetic failure",
+                ),
+                (
+                    BlpError::RequestTimeout {
+                        request_id: Some("req-label".into()),
+                        bloomberg_request_ids: vec![std::sync::Arc::from("sdk-synthetic")],
+                    },
+                    "Request timed out [request_id=req-label] [bloomberg_request_id=sdk-synthetic]",
+                ),
             ] {
                 let presentation = ErrorPresentation::from_blp(error, style);
+                assert_eq!(presentation.message, expected);
                 let context = presentation.request_context.unwrap();
                 assert_eq!(context.request_id.as_deref(), Some("req-label"));
                 assert_eq!(
                     context.bloomberg_request_ids.as_slice(),
                     [std::sync::Arc::<str>::from("sdk-synthetic")]
                 );
-                assert!(presentation.message.contains("[request_id=req-label]"));
-                assert!(!presentation.message.contains("[request_id=sdk-synthetic]"));
+            }
+        }
+    }
+
+    #[test]
+    fn every_sdk_request_id_is_named_even_without_an_xbbg_label() {
+        let ids = || {
+            vec![
+                std::sync::Arc::<str>::from("sdk-synthetic-a"),
+                std::sync::Arc::<str>::from("sdk-synthetic-b"),
+            ]
+        };
+        for style in [ErrorStyle::Python, ErrorStyle::JavaScript] {
+            for (error, expected) in [
+                (
+                    BlpError::RequestFailure {
+                        service: "//synthetic/refdata".into(),
+                        operation: Some("SyntheticRequest".into()),
+                        cid: None,
+                        label: Some("synthetic failure".into()),
+                        request_id: Some("req-label".into()),
+                        bloomberg_request_ids: ids(),
+                        source: None,
+                    },
+                    "Request failed on //synthetic/refdata::SyntheticRequest [request_id=req-label] [bloomberg_request_ids=sdk-synthetic-a,sdk-synthetic-b] - synthetic failure",
+                ),
+                (
+                    BlpError::RequestFailure {
+                        service: "//synthetic/refdata".into(),
+                        operation: None,
+                        cid: None,
+                        label: None,
+                        request_id: None,
+                        bloomberg_request_ids: vec![std::sync::Arc::from("sdk-synthetic")],
+                        source: None,
+                    },
+                    "Request failed on //synthetic/refdata [bloomberg_request_id=sdk-synthetic]",
+                ),
+                (
+                    BlpError::RequestTimeout {
+                        request_id: None,
+                        bloomberg_request_ids: ids(),
+                    },
+                    "Request timed out [bloomberg_request_ids=sdk-synthetic-a,sdk-synthetic-b]",
+                ),
+                (
+                    BlpError::RequestTimeout {
+                        request_id: Some("req-label".into()),
+                        bloomberg_request_ids: Vec::new(),
+                    },
+                    "Request timed out [request_id=req-label]",
+                ),
+            ] {
+                assert_eq!(ErrorPresentation::from_blp(error, style).message, expected);
             }
         }
     }

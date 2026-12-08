@@ -1157,7 +1157,7 @@ mod tests {
         assert_eq!(
             crate::error_presentation::blp_error_display(&error).to_string(),
             "Request failed on //blp/staticmktdata::ReferenceDataRequest [request_id=req-label] \
-             - Bloomberg responseError: category=BAD_ARGS; code=6"
+             [bloomberg_request_id=sdk-synthetic-a] - Bloomberg responseError: category=BAD_ARGS; code=6"
         );
 
         // Streamed state errors take the same path through the stream's request context.
