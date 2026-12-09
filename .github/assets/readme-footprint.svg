@@ -17,8 +17,8 @@
   </g>
   <rect x="0.5" y="0.5" width="719" height="293" rx="21.5" stroke="#ffffff" stroke-opacity="0.12"/>
   <g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif">
-    <text x="24" y="32" font-size="13" font-weight="800" fill="#5eead4" letter-spacing="1.2">USABLE INSTALL FOOTPRINT · WINDOWS X64, PYTHON 3.14</text>
-    <text x="696" y="32" font-size="12" fill="#b5cac3" text-anchor="end">Lower is smaller · narwhals only</text>
+    <text x="24" y="32" font-size="13" font-weight="800" fill="#5eead4" letter-spacing="1.0">USABLE INSTALL FOOTPRINT</text>
+    <text x="696" y="32" font-size="11.5" fill="#b5cac3" text-anchor="end">Windows x64 · Python 3.14 · Lower is smaller</text>
     <line x1="24" y1="44" x2="696" y2="44" stroke="#ffffff" stroke-opacity="0.10"/>
     <g transform="translate(24 58)">
       <text x="0" y="15" font-size="15" font-weight="800" fill="#ffffff">xbbg 1.9.0 + narwhals 2.31.0</text>
