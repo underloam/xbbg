@@ -155,7 +155,10 @@ impl Channel {
         count
     }
 
-    fn try_take(self: &Arc<Self>, max_records: usize) -> Option<LogBatch> {
+    /// Pop up to `max_records` from the queue and inspect closed/drop status without
+    /// acquiring `CONTROL`. Callers that observe `batch.closed` must call
+    /// [`release_if_current`] once they hold no channel lock.
+    fn try_take_raw(&self, max_records: usize) -> Option<LogBatch> {
         // Read the flag first: records pushed before capture stopped are
         // then all visible to the emptiness check below.
         let closed = self.closed.load(Ordering::SeqCst);
@@ -172,14 +175,19 @@ impl Channel {
             return None;
         }
         let dropped = self.dropped_unreported.swap(0, Ordering::Relaxed);
-        if drained_and_closed {
-            release_if_current(self);
-        }
         Some(LogBatch {
             records,
             dropped,
             closed: drained_and_closed,
         })
+    }
+
+    fn try_take(self: &Arc<Self>, max_records: usize) -> Option<LogBatch> {
+        let batch = self.try_take_raw(max_records)?;
+        if batch.closed {
+            release_if_current(self);
+        }
+        Some(batch)
     }
 
     fn next_batch(self: &Arc<Self>, timeout: Duration, max_records: usize) -> LogBatch {
@@ -210,8 +218,12 @@ impl Channel {
             let guard = lock(&self.wake);
             self.sleeping.store(true, Ordering::SeqCst);
             fence(Ordering::SeqCst);
-            if let Some(batch) = self.try_take(max_records) {
+            if let Some(batch) = self.try_take_raw(max_records) {
                 self.sleeping.store(false, Ordering::SeqCst);
+                drop(guard);
+                if batch.closed {
+                    release_if_current(self);
+                }
                 return batch;
             }
             drop(
@@ -377,11 +389,17 @@ pub fn enable(capacity: usize) -> bool {
 /// batch with [`LogBatch::closed`] set. Events emitted from now on go to stderr
 /// again.
 pub fn disable() {
-    let _control = lock(&CONTROL);
-    ENABLED.store(false, Ordering::Release);
-    if let Some(channel) = CHANNEL.load().as_ref() {
-        channel.closed.store(true, Ordering::SeqCst);
-        fence(Ordering::SeqCst);
+    let channel = {
+        let _control = lock(&CONTROL);
+        ENABLED.store(false, Ordering::Release);
+        let channel = CHANNEL.load_full();
+        if let Some(channel) = &channel {
+            channel.closed.store(true, Ordering::SeqCst);
+            fence(Ordering::SeqCst);
+        }
+        channel
+    };
+    if let Some(channel) = channel {
         channel.wake_consumer();
     }
 }
@@ -390,24 +408,27 @@ pub fn disable() {
 ///
 /// For a consumer that did not finish draining after [`disable`].
 pub fn discard_queued() -> usize {
-    let _control = lock(&CONTROL);
-    let Some(channel) = CHANNEL.load_full() else {
-        return 0;
-    };
-    // Only bound the loop if capture is still active, avoiding livelock under
-    // continuous concurrent emission.
-    let count = if channel.closed.load(Ordering::Acquire) {
-        channel.discard_all(true)
-    } else {
-        let limit = channel.queue.capacity();
-        let mut popped = 0;
-        while popped < limit && channel.queue.pop().is_some() {
-            popped += 1;
-        }
-        if popped > 0 {
-            channel.record_drop(popped as u64, true);
-        }
-        popped
+    let (channel, count) = {
+        let _control = lock(&CONTROL);
+        let Some(channel) = CHANNEL.load_full() else {
+            return 0;
+        };
+        // Only bound the loop if capture is still active, avoiding livelock under
+        // continuous concurrent emission.
+        let count = if channel.closed.load(Ordering::Acquire) {
+            channel.discard_all(true)
+        } else {
+            let limit = channel.queue.capacity();
+            let mut popped = 0;
+            while popped < limit && channel.queue.pop().is_some() {
+                popped += 1;
+            }
+            if popped > 0 {
+                channel.record_drop(popped as u64, true);
+            }
+            popped
+        };
+        (channel, count)
     };
     channel.wake_consumer();
     count
@@ -1211,5 +1232,61 @@ mod tests {
             crate::error!("child stderr");
         });
         assert!(stderr.contents().contains("child stderr"));
+    }
+
+    #[test]
+    fn disable_and_waiting_consumer_never_deadlock() {
+        let _guard = Guard::new();
+        let (done_tx, done_rx) = std::sync::mpsc::channel();
+        let worker = thread::spawn(move || {
+            for _ in 0..500 {
+                let consumer = enable_session(16).expect("session");
+                let barrier = Arc::new(std::sync::Barrier::new(2));
+                let consumer_barrier = Arc::clone(&barrier);
+                let forwarder = thread::spawn(move || {
+                    consumer_barrier.wait();
+                    loop {
+                        let batch = consumer.next_batch(Duration::from_secs(5), 16);
+                        if batch.closed {
+                            return;
+                        }
+                    }
+                });
+                barrier.wait();
+                disable();
+                let _ = discard_queued();
+                forwarder.join().expect("forwarder panicked");
+            }
+            let _ = done_tx.send(());
+        });
+        done_rx
+            .recv_timeout(Duration::from_secs(30))
+            .expect("disable()/next_batch() deadlocked");
+        worker.join().expect("worker panicked");
+    }
+
+    #[test]
+    fn disable_releases_control_lock_before_waking_consumer() {
+        let _guard = Guard::new();
+        let (done_tx, done_rx) = std::sync::mpsc::channel();
+        let worker = thread::spawn(move || {
+            let consumer = enable_session(16).expect("session");
+            let wake = lock(&consumer.channel.wake);
+            let disabler = thread::spawn(disable);
+            while !consumer.channel.closed.load(Ordering::Acquire) {
+                thread::yield_now();
+            }
+            // Holding `wake` while acquiring `CONTROL` would deadlock if
+            // `disable()` still held `CONTROL` across `wake_consumer()`.
+            let control = lock(&CONTROL);
+            drop(control);
+            drop(wake);
+            disabler.join().expect("disabler panicked");
+            let _ = done_tx.send(());
+        });
+        done_rx
+            .recv_timeout(Duration::from_secs(10))
+            .expect("disable() held CONTROL while waiting on channel.wake");
+        worker.join().expect("worker panicked");
     }
 }
