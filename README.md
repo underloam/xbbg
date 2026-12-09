@@ -23,7 +23,7 @@
 ---
 
 <!-- xbbg:latest-release-start -->
-Latest release: xbbg==1.8.1 (release: [notes](https://github.com/underloam/xbbg/releases/tag/v1.8.1))
+Latest release: xbbg==1.9.0 (release: [notes](https://github.com/underloam/xbbg/releases/tag/v1.9.0))
 <!-- xbbg:latest-release-end -->
 
 <p>

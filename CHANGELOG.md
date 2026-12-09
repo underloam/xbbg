@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-09
+
 ### Added
 
 - **Request and timeout error messages name Bloomberg's request ID (#388).** After xbbg's own `[request_id=…]` label, the message of a failed or timed-out request adds the ID the Bloomberg SDK assigned, the one Bloomberg support can look up, so a traceback, log line or alert built from the message keeps it even when no handler reads the `bloomberg_request_id` attribute: `Request failed on //blp/refdata::ReferenceDataRequest [request_id=req-…] [bloomberg_request_id=…] - …`. A composed or sharded request lists all of its IDs as `[bloomberg_request_ids=…,…]`, in the order of the `bloomberg_request_ids` attribute, and a request the SDK gave no ID adds nothing. The IDs get their own bracket so the `[request_id=…]` bracket still parses on its own, as `@xbbg/core` reads it. Python (`BlpRequestError`, `BlpLimitError`, `BlpTimeoutError`), Node, Java and `xbbg-mcp` share the message; the exception classes and attributes are unchanged.
@@ -1956,7 +1958,8 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 
 ---
 
-[Unreleased]: https://github.com/underloam/xbbg/compare/v1.8.1...HEAD
+[Unreleased]: https://github.com/underloam/xbbg/compare/v1.9.0...HEAD
+[1.9.0]: https://github.com/underloam/xbbg/compare/v1.8.1...v1.9.0
 [1.8.1]: https://github.com/underloam/xbbg/compare/v1.8.0...v1.8.1
 [1.8.0]: https://github.com/underloam/xbbg/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/underloam/xbbg/compare/v1.6.1...v1.7.0

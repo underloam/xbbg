@@ -2818,7 +2818,7 @@ dependencies = [
 
 [[package]]
 name = "jni-xbbg"
-version = "1.8.1"
+version = "1.9.0"
 dependencies = [
  "arrow",
  "jni",
@@ -2834,7 +2834,7 @@ dependencies = [
 
 [[package]]
 name = "jni-xbbg-sdk"
-version = "1.8.1"
+version = "1.9.0"
 dependencies = [
  "jni",
  "serde_json",
@@ -3312,7 +3312,7 @@ dependencies = [
 
 [[package]]
 name = "napi-xbbg"
-version = "1.8.1"
+version = "1.9.0"
 dependencies = [
  "arrow",
  "chrono",
@@ -4179,7 +4179,7 @@ dependencies = [
 
 [[package]]
 name = "pyo3-xbbg"
-version = "1.8.1"
+version = "1.9.0"
 dependencies = [
  "arrow-array",
  "arrow-schema",
@@ -8037,7 +8037,7 @@ dependencies = [
 
 [[package]]
 name = "xbbg-arrow"
-version = "1.8.1"
+version = "1.9.0"
 dependencies = [
  "arrow-array",
  "arrow-buffer",
@@ -8052,7 +8052,7 @@ dependencies = [
 
 [[package]]
 name = "xbbg-async"
-version = "1.8.1"
+version = "1.9.0"
 dependencies = [
  "arc-swap",
  "arrow-array",
@@ -8084,7 +8084,7 @@ dependencies = [
 
 [[package]]
 name = "xbbg-bench"
-version = "1.8.1"
+version = "1.9.0"
 dependencies = [
  "arrow-array",
  "arrow-schema",
@@ -8102,7 +8102,7 @@ dependencies = [
 
 [[package]]
 name = "xbbg-blpapi-sys"
-version = "1.8.1"
+version = "1.9.0"
 dependencies = [
  "bindgen",
  "cty",
@@ -8111,7 +8111,7 @@ dependencies = [
 
 [[package]]
 name = "xbbg-ext"
-version = "1.8.1"
+version = "1.9.0"
 dependencies = [
  "arrow-array",
  "arrow-schema",
@@ -8126,7 +8126,7 @@ dependencies = [
 
 [[package]]
 name = "xbbg-host"
-version = "1.8.1"
+version = "1.9.0"
 dependencies = [
  "arrow",
  "base64 0.23.1",
@@ -8145,7 +8145,7 @@ dependencies = [
 
 [[package]]
 name = "xbbg-log"
-version = "1.8.1"
+version = "1.9.0"
 dependencies = [
  "arc-swap",
  "crossbeam-queue",
@@ -8156,7 +8156,7 @@ dependencies = [
 
 [[package]]
 name = "xbbg-mcp"
-version = "1.8.1"
+version = "1.9.0"
 dependencies = [
  "arrow",
  "chrono",
@@ -8175,7 +8175,7 @@ dependencies = [
 
 [[package]]
 name = "xbbg-recipes"
-version = "1.8.1"
+version = "1.9.0"
 dependencies = [
  "arrow-arith",
  "arrow-array",
@@ -8197,7 +8197,7 @@ dependencies = [
 
 [[package]]
 name = "xbbg-sdk"
-version = "1.8.1"
+version = "1.9.0"
 dependencies = [
  "astral-reqwest-middleware",
  "astral-reqwest-retry",
@@ -8235,7 +8235,7 @@ dependencies = [
 
 [[package]]
 name = "xbbg_core"
-version = "1.8.1"
+version = "1.9.0"
 dependencies = [
  "ctor",
  "libc",
