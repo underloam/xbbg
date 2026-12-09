@@ -1,6 +1,6 @@
 <svg width="720" height="294" viewBox="0 0 720 294" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc">
   <title id="title">xbbg install footprint comparison</title>
-  <desc id="desc">Usable install footprint on Windows x64, Python 3.14: xbbg + narwhals is 19.8 MiB versus 130.8–191.1 MiB for pandas/Polars wrappers.</desc>
+  <desc id="desc">Usable install footprint on Windows x64, Python 3.14: xbbg 1.9.0 + narwhals is 32.6 MiB versus 130.9–191.1 MiB for pandas/Polars wrappers.</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="720" y2="294" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#173f38"/>
@@ -21,11 +21,11 @@
     <text x="696" y="32" font-size="12" fill="#b5cac3" text-anchor="end">Lower is smaller · narwhals only</text>
     <line x1="24" y1="44" x2="696" y2="44" stroke="#ffffff" stroke-opacity="0.10"/>
     <g transform="translate(24 58)">
-      <text x="0" y="15" font-size="15" font-weight="800" fill="#ffffff">xbbg 1.8.1 + narwhals 2.28.0</text>
+      <text x="0" y="15" font-size="15" font-weight="800" fill="#ffffff">xbbg 1.9.0 + narwhals 2.31.0</text>
       <text x="0" y="32" font-size="11.5" fill="#b5cac3">No blpapi wheel or mandatory pandas/NumPy</text>
       <rect x="284" y="7" width="216" height="20" rx="6" fill="#ffffff" fill-opacity="0.05"/>
-      <rect x="284" y="7" width="22" height="20" rx="6" fill="#5eead4" fill-opacity="0.95"/>
-      <text x="316" y="22" font-family="'JetBrains Mono', 'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" font-size="14.5" font-weight="800" fill="#5eead4">19.8 MiB</text>
+      <rect x="284" y="7" width="37" height="20" rx="6" fill="#5eead4" fill-opacity="0.95"/>
+      <text x="331" y="22" font-family="'JetBrains Mono', 'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" font-size="14.5" font-weight="800" fill="#5eead4">32.6 MiB</text>
       <text x="672" y="22" font-size="13" font-weight="700" fill="#5eead4" text-anchor="end">1.0×</text>
     </g>
     <g transform="translate(24 103)">
@@ -34,7 +34,7 @@
       <rect x="284" y="7" width="216" height="20" rx="6" fill="#ffffff" fill-opacity="0.05"/>
       <rect x="284" y="7" width="17" height="20" rx="6" fill="#ffffff" fill-opacity="0.25"/>
       <text x="311" y="22" font-family="'JetBrains Mono', 'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" font-size="14.5" font-weight="800" fill="#ffffff">14.7 MiB</text>
-      <text x="672" y="22" font-size="13" font-weight="500" fill="#b5cac3" text-anchor="end">0.74×</text>
+      <text x="672" y="22" font-size="13" font-weight="500" fill="#b5cac3" text-anchor="end">0.45×</text>
     </g>
     <g transform="translate(24 148)">
       <text x="0" y="15" font-size="15" font-weight="600" fill="#b5cac3">pdblp 0.1.8 / blp 0.0.4</text>
@@ -42,7 +42,7 @@
       <rect x="284" y="7" width="216" height="20" rx="6" fill="#ffffff" fill-opacity="0.05"/>
       <rect x="284" y="7" width="148" height="20" rx="6" fill="#ffffff" fill-opacity="0.25"/>
       <text x="442" y="22" font-family="'JetBrains Mono', 'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" font-size="14.5" font-weight="800" fill="#ffffff">131.0 MiB</text>
-      <text x="672" y="22" font-size="13" font-weight="500" fill="#b5cac3" text-anchor="end">6.6×</text>
+      <text x="672" y="22" font-size="13" font-weight="500" fill="#b5cac3" text-anchor="end">4.0×</text>
     </g>
     <g transform="translate(24 193)">
       <text x="0" y="15" font-size="15" font-weight="600" fill="#b5cac3">bbg-fetch 3.2.0</text>
@@ -50,7 +50,7 @@
       <rect x="284" y="7" width="216" height="20" rx="6" fill="#ffffff" fill-opacity="0.05"/>
       <rect x="284" y="7" width="148" height="20" rx="6" fill="#ffffff" fill-opacity="0.25"/>
       <text x="442" y="22" font-family="'JetBrains Mono', 'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" font-size="14.5" font-weight="800" fill="#ffffff">130.9 MiB</text>
-      <text x="672" y="22" font-size="13" font-weight="500" fill="#b5cac3" text-anchor="end">6.6×</text>
+      <text x="672" y="22" font-size="13" font-weight="500" fill="#b5cac3" text-anchor="end">4.0×</text>
     </g>
     <g transform="translate(24 238)">
       <text x="0" y="15" font-size="15" font-weight="600" fill="#b5cac3">polars-bloomberg 0.6.0</text>
@@ -58,7 +58,7 @@
       <rect x="284" y="7" width="216" height="20" rx="6" fill="#ffffff" fill-opacity="0.05"/>
       <rect x="284" y="7" width="216" height="20" rx="6" fill="#ffffff" fill-opacity="0.25"/>
       <text x="510" y="22" font-family="'JetBrains Mono', 'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" font-size="14.5" font-weight="800" fill="#ffffff">191.1 MiB</text>
-      <text x="672" y="22" font-size="13" font-weight="500" fill="#b5cac3" text-anchor="end">9.6×</text>
+      <text x="672" y="22" font-size="13" font-weight="500" fill="#b5cac3" text-anchor="end">5.9×</text>
     </g>
   </g>
 </svg>

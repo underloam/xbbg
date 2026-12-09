@@ -57,7 +57,7 @@ from xbbg_langgraph import BLOOMBERG_TOOL_INSTRUCTIONS, create_all_bloomberg_too
 tools = create_all_bloomberg_tools(
     max_securities=10,
     max_fields=25,
-    max_rows=500,         # application artifact
+    max_rows=500,  # application artifact
     max_content_rows=50,  # model-facing preview
     disabled_tools={"xbbg_bql", "xbbg_bsrch"},
 )
@@ -68,9 +68,7 @@ agent = create_agent(
     system_prompt=BLOOMBERG_TOOL_INSTRUCTIONS,
 )
 
-result = agent.invoke(
-    {"messages": [{"role": "user", "content": "Get PX_LAST for IBM US Equity."}]}
-)
+result = agent.invoke({"messages": [{"role": "user", "content": "Get PX_LAST for IBM US Equity."}]})
 ```
 
 For a custom LangGraph graph, bind the tools to your model and route tool calls through `ToolNode`:
