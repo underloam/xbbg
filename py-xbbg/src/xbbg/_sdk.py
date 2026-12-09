@@ -18,7 +18,6 @@ import json
 import logging
 import os
 from pathlib import Path
-import sys
 import threading
 from typing import TYPE_CHECKING, Any, TypeVar
 
@@ -468,7 +467,7 @@ def set_sdk_source(source: str | None) -> None:
         normalized = source.strip()
         if not normalized:
             raise ValueError("SDK source must not be blank")
-        core = sys.modules.get(_core_guard.CORE_MODULE)
+        core = _core_guard.peek_core()
         if core is not None:
             loaded_sdk = getattr(core, "loaded_sdk", None)
             loaded = loaded_sdk() if callable(loaded_sdk) else None

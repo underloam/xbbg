@@ -401,3 +401,131 @@ def test_auto_provision_from_env_and_explicit_path_authority(tmp_path):
     )
     assert explicit_run.returncode == 0, explicit_run.stdout + explicit_run.stderr
     assert "REFUSED:" in explicit_run.stdout
+
+
+def test_import_without_runtime_never_publishes_core_during_provision(tmp_path):
+    """While one thread runs provision_sdk, another thread must never observe a runtime-less _core."""
+    script = (
+        "import json, sys, threading, xbbg\n"
+        "from xbbg import _core_guard, _sdk\n"
+        "core = _core_guard.import_without_runtime()\n"
+        "published_sys = 'xbbg._core' in sys.modules\n"
+        "published_attr = '_core' in vars(xbbg)\n"
+        "entered = threading.Event()\n"
+        "release = threading.Event()\n"
+        "real_provision = core.provision_sdk\n"
+        "def slow_provision(payload):\n"
+        "    entered.set()\n"
+        "    if not release.wait(30):\n"
+        "        raise RuntimeError('provision never released')\n"
+        "    return {'version': '3.26.9.1', 'platform': 'linux-x86_64', "
+        "'libraryPath': '/tmp/libblpapi3_64.so', 'licensePaths': [], 'source': 'artifact:test', "
+        "'artifactUrl': 'file:test', 'artifactSha256': '0'*64, 'libSha256': '0'*64, 'cacheHit': True}\n"
+        "core.provision_sdk = slow_provision\n"
+        "outcomes = {}\n"
+        "def run_provision():\n"
+        "    try:\n"
+        "        outcomes['provision'] = xbbg.provision_sdk('artifact:test')['version']\n"
+        "    except BaseException as exc:\n"
+        "        outcomes['provision'] = repr(exc)\n"
+        "def run_concurrent_import():\n"
+        "    if not entered.wait(30):\n"
+        "        outcomes['import'] = 'timeout'\n"
+        "        return\n"
+        "    try:\n"
+        "        from xbbg._core import PyEngine\n"
+        "        outcomes['import'] = f'unexpected:{PyEngine}'\n"
+        "    except ImportError as exc:\n"
+        "        outcomes['import'] = f'ImportError:{\"BLPAPI_ROOT\" in str(exc)}'\n"
+        "    except BaseException as exc:\n"
+        "        outcomes['import'] = f'{type(exc).__name__}:{exc}'\n"
+        "    try:\n"
+        "        xbbg.Engine()\n"
+        "        outcomes['engine'] = 'unexpected'\n"
+        "    except ImportError as exc:\n"
+        "        outcomes['engine'] = f'ImportError:{\"BLPAPI_ROOT\" in str(exc)}'\n"
+        "    except BaseException as exc:\n"
+        "        outcomes['engine'] = f'{type(exc).__name__}:{exc}'\n"
+        "    finally:\n"
+        "        release.set()\n"
+        "t1 = threading.Thread(target=run_provision)\n"
+        "t2 = threading.Thread(target=run_concurrent_import)\n"
+        "t1.start(); t2.start()\n"
+        "t1.join(30); t2.join(30)\n"
+        "core.provision_sdk = real_provision\n"
+        "print(json.dumps({\n"
+        "    'published_sys': published_sys,\n"
+        "    'published_attr': published_attr,\n"
+        "    'still_unpublished_sys': 'xbbg._core' not in sys.modules,\n"
+        "    'still_unpublished_attr': '_core' not in vars(xbbg),\n"
+        "    'outcomes': outcomes,\n"
+        "}))\n"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", script],
+        capture_output=True,
+        text=True,
+        cwd=tmp_path,
+        env=_scrubbed_env(tmp_path),
+        timeout=120,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    payload = json.loads(result.stdout.strip().splitlines()[-1])
+    assert payload["published_sys"] is False
+    assert payload["published_attr"] is False
+    assert payload["still_unpublished_sys"] is True
+    assert payload["still_unpublished_attr"] is True
+    assert payload["outcomes"] == {
+        "provision": "3.26.9.1",
+        "import": "ImportError:True",
+        "engine": "ImportError:True",
+    }
+
+
+def test_private_core_is_reused_when_runtime_loads_later(tmp_path):
+    """After provision_sdk runs without a runtime, a subsequent import reuses the extension cleanly."""
+    host = _host_platform_and_wheel_tag()
+    if host is None:
+        pytest.skip("no xbbg cache platform for this host")
+    platform_name, wheel_tag, lib_name = host
+    real_lib = _real_blpapi_library()
+    if real_lib is None:
+        pytest.skip("BLPAPI_ROOT does not name a real Bloomberg runtime")
+
+    wheel = _make_wheel(
+        tmp_path,
+        version="3.26.5.1",
+        wheel_tag=wheel_tag,
+        lib_name=lib_name,
+        lib_bytes=real_lib.read_bytes(),
+    )
+    script = (
+        "import json, sys, xbbg\n"
+        "from xbbg import _core_guard\n"
+        "private_before = _core_guard.import_without_runtime()\n"
+        "assert 'xbbg._core' not in sys.modules\n"
+        "xbbg.provision_sdk(sys.argv[1], platform=sys.argv[2])\n"
+        "assert 'xbbg._core' not in sys.modules\n"
+        "from xbbg import _core\n"
+        "assert _core is private_before\n"
+        "assert _core.loaded_sdk() is not None\n"
+        "try:\n"
+        "    xbbg.set_sdk_source('conda:conda-forge')\n"
+        "    source_blocked = False\n"
+        "except RuntimeError:\n"
+        "    source_blocked = True\n"
+        "print(json.dumps({'reused': _core is private_before, 'source_blocked': source_blocked}))\n"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", script, str(wheel), platform_name],
+        capture_output=True,
+        text=True,
+        cwd=tmp_path,
+        env=_scrubbed_env(tmp_path),
+        timeout=120,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    payload = json.loads(result.stdout.strip().splitlines()[-1])
+    assert payload == {"reused": True, "source_blocked": True}
