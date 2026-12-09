@@ -5,10 +5,11 @@
 //! stack as the runtime provisioner (rustls with the OS trust store, explicit
 //! proxy/netrc, retries) and guards archive extraction against path traversal.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
+use std::ffi::OsString;
 use std::fs::{self, File};
 use std::io::{self, Write};
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 use flate2::read::GzDecoder;
 use tar::Archive as TarArchive;
@@ -362,7 +363,9 @@ pub fn extract_archive(archive_path: &Path, kind: ArchiveKind, dest_dir: &Path) 
         top_entries.push(entry.path());
     }
 
-    let source_root = if top_entries.len() == 1 && top_entries[0].is_dir() {
+    let source_root = if top_entries.len() == 1
+        && fs::symlink_metadata(&top_entries[0]).is_ok_and(|meta| meta.is_dir())
+    {
         top_entries.remove(0)
     } else {
         staging.path().to_path_buf()
@@ -384,6 +387,158 @@ pub fn extract_archive(archive_path: &Path, kind: ArchiveKind, dest_dir: &Path) 
     Ok(())
 }
 
+const MAX_SYMLINK_HOPS: usize = 40;
+
+enum PathStep {
+    Cur,
+    Parent,
+    Normal(OsString),
+}
+
+fn has_symlink_ancestor_or_self(rel: &Path, symlinks: &HashSet<PathBuf>) -> bool {
+    let mut cursor = PathBuf::new();
+    for comp in rel.components() {
+        cursor.push(comp);
+        if symlinks.contains(&cursor) {
+            return true;
+        }
+    }
+    false
+}
+
+fn ensure_real_parent_dirs(root: &Path, rel: &Path) -> Result<()> {
+    let Some(parent) = rel.parent() else {
+        return Ok(());
+    };
+    let mut cursor = root.to_path_buf();
+    for comp in parent.components() {
+        let Component::Normal(seg) = comp else {
+            return Err(Error::InvalidArtifact(format!(
+                "tar archive entry has unsafe parent component: {}",
+                rel.display()
+            )));
+        };
+        cursor.push(seg);
+        match fs::symlink_metadata(&cursor) {
+            Ok(meta) => {
+                if meta.file_type().is_symlink() {
+                    return Err(Error::InvalidArtifact(format!(
+                        "tar archive entry traverses symlink: {}",
+                        rel.display()
+                    )));
+                }
+                if !meta.is_dir() {
+                    return Err(Error::InvalidArtifact(format!(
+                        "tar archive entry parent is not a directory: {}",
+                        rel.display()
+                    )));
+                }
+            }
+            Err(err) if err.kind() == io::ErrorKind::NotFound => {
+                fs::create_dir(&cursor).map_err(|io_err| {
+                    Error::io(format!("creating {}", cursor.display()), io_err)
+                })?;
+            }
+            Err(err) => {
+                return Err(Error::io(format!("inspecting {}", cursor.display()), err));
+            }
+        }
+    }
+    Ok(())
+}
+
+fn push_symlink_target_steps(link_target: &Path, out: &mut Vec<PathStep>) -> Result<()> {
+    let link_str = link_target.to_string_lossy();
+    if link_target.as_os_str().is_empty()
+        || link_target.is_absolute()
+        || link_str.contains('\\')
+        || link_str.contains('\0')
+    {
+        return Err(Error::InvalidArtifact(format!(
+            "tar archive symlink points outside target directory: {link_str}"
+        )));
+    }
+    for comp in link_target.components() {
+        match comp {
+            Component::CurDir => out.push(PathStep::Cur),
+            Component::ParentDir => out.push(PathStep::Parent),
+            Component::Normal(seg) => {
+                if seg.to_string_lossy().contains(':') {
+                    return Err(Error::InvalidArtifact(format!(
+                        "tar archive symlink has unsafe component: {link_str}"
+                    )));
+                }
+                out.push(PathStep::Normal(seg.to_os_string()));
+            }
+            Component::RootDir | Component::Prefix(_) => {
+                return Err(Error::InvalidArtifact(format!(
+                    "tar archive symlink points outside target directory: {link_str}"
+                )));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Resolves `link_rel -> link_target` across all archive symlinks, verifying every
+/// intermediate step and the final target stay inside the extraction root.
+fn resolve_symlink_within_root(
+    link_rel: &Path,
+    link_target: &Path,
+    symlinks: &HashMap<PathBuf, PathBuf>,
+) -> Result<PathBuf> {
+    let mut resolved: Vec<OsString> = link_rel
+        .parent()
+        .map(|parent| {
+            parent
+                .components()
+                .filter_map(|comp| match comp {
+                    Component::Normal(seg) => Some(seg.to_os_string()),
+                    _ => None,
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let mut initial = Vec::new();
+    push_symlink_target_steps(link_target, &mut initial)?;
+    let mut pending: VecDeque<PathStep> = initial.into();
+    let mut hops = 0usize;
+
+    while let Some(step) = pending.pop_front() {
+        match step {
+            PathStep::Cur => {}
+            PathStep::Parent => {
+                if resolved.pop().is_none() {
+                    return Err(Error::InvalidArtifact(format!(
+                        "tar archive symlink escapes target directory: {}",
+                        link_target.display()
+                    )));
+                }
+            }
+            PathStep::Normal(seg) => {
+                resolved.push(seg);
+                let current: PathBuf = resolved.iter().collect();
+                if let Some(next_target) = symlinks.get(&current) {
+                    hops += 1;
+                    if hops > MAX_SYMLINK_HOPS {
+                        return Err(Error::InvalidArtifact(format!(
+                            "tar archive symlink chain too deep or cyclic: {}",
+                            link_rel.display()
+                        )));
+                    }
+                    resolved.pop();
+                    let mut next_steps = Vec::new();
+                    push_symlink_target_steps(next_target, &mut next_steps)?;
+                    for next_step in next_steps.into_iter().rev() {
+                        pending.push_front(next_step);
+                    }
+                }
+            }
+        }
+    }
+    Ok(resolved.iter().collect())
+}
+
 fn extract_tar_gz(archive_path: &Path, staging: &Path) -> Result<()> {
     let file = File::open(archive_path)
         .map_err(|err| Error::io(format!("opening {}", archive_path.display()), err))?;
@@ -391,6 +546,11 @@ fn extract_tar_gz(archive_path: &Path, staging: &Path) -> Result<()> {
     let entries = archive
         .entries()
         .map_err(|err| Error::InvalidArtifact(format!("invalid tar.gz archive: {err}")))?;
+    // Defer symlink creation until every real directory and file is extracted so no entry can
+    // write through a symlink, then resolve the complete symlink graph before creating links.
+    let mut symlink_paths: HashSet<PathBuf> = HashSet::new();
+    let mut deferred_symlinks: Vec<(PathBuf, PathBuf)> = Vec::new();
+
     for entry in entries {
         let mut entry =
             entry.map_err(|err| Error::InvalidArtifact(format!("corrupt tar.gz entry: {err}")))?;
@@ -405,19 +565,43 @@ fn extract_tar_gz(archive_path: &Path, staging: &Path) -> Result<()> {
         if normalized.is_empty() || normalized == "." {
             continue;
         }
-        let rel = safe_relative(normalized).ok_or_else(|| {
+        let rel = PathBuf::from(safe_relative(normalized).ok_or_else(|| {
             Error::InvalidArtifact(format!(
                 "tar archive entry escapes target directory: {raw_str}"
             ))
-        })?;
+        })?);
+        if has_symlink_ancestor_or_self(&rel, &symlink_paths) {
+            return Err(Error::InvalidArtifact(format!(
+                "tar archive entry traverses or overwrites symlink: {raw_str}"
+            )));
+        }
         let target = staging.join(&rel);
         if entry_type.is_dir() {
-            fs::create_dir_all(&target)
-                .map_err(|err| Error::io(format!("creating {}", target.display()), err))?;
+            ensure_real_parent_dirs(staging, &rel)?;
+            match fs::symlink_metadata(&target) {
+                Ok(meta) if meta.is_dir() => {}
+                Ok(_) => {
+                    return Err(Error::InvalidArtifact(format!(
+                        "tar archive directory collides with non-directory: {raw_str}"
+                    )));
+                }
+                Err(err) if err.kind() == io::ErrorKind::NotFound => {
+                    fs::create_dir(&target).map_err(|io_err| {
+                        Error::io(format!("creating {}", target.display()), io_err)
+                    })?;
+                }
+                Err(err) => {
+                    return Err(Error::io(format!("inspecting {}", target.display()), err));
+                }
+            }
         } else if entry_type.is_file() {
-            if let Some(dir) = target.parent() {
-                fs::create_dir_all(dir)
-                    .map_err(|err| Error::io(format!("creating {}", dir.display()), err))?;
+            ensure_real_parent_dirs(staging, &rel)?;
+            if let Ok(meta) = fs::symlink_metadata(&target)
+                && (meta.file_type().is_symlink() || meta.is_dir())
+            {
+                return Err(Error::InvalidArtifact(format!(
+                    "tar archive file collides with existing symlink or directory: {raw_str}"
+                )));
             }
             let mut out_file = File::create(&target)
                 .map_err(|err| Error::io(format!("creating {}", target.display()), err))?;
@@ -435,46 +619,83 @@ fn extract_tar_gz(archive_path: &Path, staging: &Path) -> Result<()> {
             else {
                 continue;
             };
-            let link_str = link_target.to_string_lossy();
-            if link_target.is_absolute() {
+            let link_target = link_target.into_owned();
+            let mut validated_steps = Vec::new();
+            push_symlink_target_steps(&link_target, &mut validated_steps)?;
+            if fs::symlink_metadata(&target).is_ok() {
                 return Err(Error::InvalidArtifact(format!(
-                    "tar archive symlink points outside target directory: {link_str}"
+                    "tar archive symlink collides with existing entry: {raw_str}"
                 )));
             }
-            let base = Path::new(&rel).parent().unwrap_or_else(|| Path::new(""));
-            let combined = base.join(&link_target);
-            let mut depth = 0isize;
-            for comp in combined.components() {
-                match comp {
-                    std::path::Component::Normal(_) => depth += 1,
-                    std::path::Component::ParentDir => {
-                        depth -= 1;
-                        if depth < 0 {
-                            return Err(Error::InvalidArtifact(format!(
-                                "tar archive symlink escapes target directory: {link_str}"
-                            )));
-                        }
-                    }
-                    std::path::Component::CurDir => {}
-                    _ => {
-                        return Err(Error::InvalidArtifact(format!(
-                            "tar archive symlink has unsafe component: {link_str}"
-                        )));
-                    }
-                }
-            }
-            if let Some(dir) = target.parent() {
-                fs::create_dir_all(dir)
-                    .map_err(|err| Error::io(format!("creating {}", dir.display()), err))?;
-            }
-            #[cfg(unix)]
-            std::os::unix::fs::symlink(&link_target, &target)
-                .map_err(|err| Error::io(format!("creating symlink {}", target.display()), err))?;
+            symlink_paths.insert(rel.clone());
+            deferred_symlinks.push((rel, link_target));
         } else if entry_type.is_hard_link() {
             return Err(Error::InvalidArtifact(format!(
                 "tar archive contains unsupported hard link: {raw_str}"
             )));
         }
+    }
+
+    if deferred_symlinks.is_empty() {
+        return Ok(());
+    }
+
+    // Determine whether `extract_archive` will unwrap a single top-level directory; symlinks
+    // inside an unwrapped root must resolve within that root, not only within `staging`.
+    let mut top_names: BTreeSet<OsString> = BTreeSet::new();
+    for entry in fs::read_dir(staging)
+        .map_err(|err| Error::io("reading extracted staging directory", err))?
+    {
+        let entry = entry.map_err(|err| Error::io("reading staging entry", err))?;
+        top_names.insert(entry.file_name());
+    }
+    for (rel, _) in &deferred_symlinks {
+        if let Some(Component::Normal(first)) = rel.components().next() {
+            top_names.insert(first.to_os_string());
+        }
+    }
+    let unwrap_prefix = if top_names.len() == 1 {
+        let only = top_names.into_iter().next().expect("single top entry");
+        let candidate = staging.join(&only);
+        fs::symlink_metadata(&candidate)
+            .is_ok_and(|meta| meta.is_dir())
+            .then_some(only)
+    } else {
+        None
+    };
+
+    let mut symlink_map: HashMap<PathBuf, PathBuf> =
+        HashMap::with_capacity(deferred_symlinks.len());
+    for (rel, link_target) in &deferred_symlinks {
+        let rel_in_root = match &unwrap_prefix {
+            Some(prefix) => rel.strip_prefix(prefix).unwrap_or(rel).to_path_buf(),
+            None => rel.clone(),
+        };
+        symlink_map.insert(rel_in_root, link_target.clone());
+    }
+
+    for (rel, link_target) in &deferred_symlinks {
+        let rel_in_root = match &unwrap_prefix {
+            Some(prefix) => rel.strip_prefix(prefix).unwrap_or(rel),
+            None => rel.as_path(),
+        };
+        resolve_symlink_within_root(rel_in_root, link_target, &symlink_map)?;
+    }
+
+    for (rel, link_target) in deferred_symlinks {
+        ensure_real_parent_dirs(staging, &rel)?;
+        let target = staging.join(&rel);
+        if fs::symlink_metadata(&target).is_ok() {
+            return Err(Error::InvalidArtifact(format!(
+                "tar archive symlink collides with existing entry: {}",
+                rel.display()
+            )));
+        }
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(&link_target, &target)
+            .map_err(|err| Error::io(format!("creating symlink {}", target.display()), err))?;
+        #[cfg(not(unix))]
+        let _ = link_target;
     }
     Ok(())
 }
@@ -792,6 +1013,189 @@ mod tests {
         let err =
             extract_archive(&bad_zip, ArchiveKind::Zip, &tmp.path().join("out_bad")).unwrap_err();
         assert_eq!(err.code(), "INVALID_ARTIFACT");
+    }
+
+    fn write_tar_gz(path: &Path, entries: &[(&str, tar::EntryType, Option<&str>, &[u8])]) {
+        let file = File::create(path).unwrap();
+        let enc = GzEncoder::new(file, Compression::default());
+        let mut builder = tar::Builder::new(enc);
+        for &(name, entry_type, link_target, data) in entries {
+            let mut header = tar::Header::new_gnu();
+            header.set_entry_type(entry_type);
+            header.set_mode(if entry_type.is_dir() { 0o755 } else { 0o644 });
+            match entry_type {
+                tar::EntryType::Symlink => {
+                    header.set_size(0);
+                    builder
+                        .append_link(&mut header, name, link_target.expect("symlink target"))
+                        .unwrap();
+                }
+                _ => {
+                    header.set_size(data.len() as u64);
+                    header.set_cksum();
+                    builder.append_data(&mut header, name, data).unwrap();
+                }
+            }
+        }
+        builder.finish().unwrap();
+    }
+
+    #[test]
+    fn tar_gz_rejects_chained_symlink_escapes_and_allows_safe_relative_links() {
+        let tmp = tempfile::tempdir().unwrap();
+
+        // 1. Chained symlink as parent directory: a/b/up -> ../.., then a/b/up/escape -> ../..,
+        //    then a/b/up/escape/pwn.txt (each link looks in-bounds lexically).
+        let chained_parent = tmp.path().join("chained_parent.tar.gz");
+        write_tar_gz(
+            &chained_parent,
+            &[
+                ("a/b/up", tar::EntryType::Symlink, Some("../.."), b""),
+                ("a/b/up/escape", tar::EntryType::Symlink, Some("../.."), b""),
+                (
+                    "a/b/up/escape/pwn.txt",
+                    tar::EntryType::Regular,
+                    None,
+                    b"pwned",
+                ),
+            ],
+        );
+        let err = extract_archive(
+            &chained_parent,
+            ArchiveKind::TarGz,
+            &tmp.path().join("out_chained_parent"),
+        )
+        .unwrap_err();
+        assert_eq!(err.code(), "INVALID_ARTIFACT");
+        assert!(!tmp.path().join("pwn.txt").exists());
+
+        // 2. Chained symlink target (forward order): a/b/up -> ../.., escape -> a/b/up/../..
+        let chained_target = tmp.path().join("chained_target.tar.gz");
+        write_tar_gz(
+            &chained_target,
+            &[
+                ("a/b/up", tar::EntryType::Symlink, Some("../.."), b""),
+                ("escape", tar::EntryType::Symlink, Some("a/b/up/../.."), b""),
+            ],
+        );
+        let err = extract_archive(
+            &chained_target,
+            ArchiveKind::TarGz,
+            &tmp.path().join("out_chained_target"),
+        )
+        .unwrap_err();
+        assert_eq!(err.code(), "INVALID_ARTIFACT");
+
+        // 3. Chained symlink target (reverse order): escape -> a/b/up/../.. BEFORE a/b/up -> ../..
+        let reverse_chained = tmp.path().join("reverse_chained.tar.gz");
+        write_tar_gz(
+            &reverse_chained,
+            &[
+                ("escape", tar::EntryType::Symlink, Some("a/b/up/../.."), b""),
+                ("a/b/up", tar::EntryType::Symlink, Some("../.."), b""),
+            ],
+        );
+        let err = extract_archive(
+            &reverse_chained,
+            ArchiveKind::TarGz,
+            &tmp.path().join("out_reverse_chained"),
+        )
+        .unwrap_err();
+        assert_eq!(err.code(), "INVALID_ARTIFACT");
+
+        // 4. Symlink loop is rejected.
+        let cyclic = tmp.path().join("cyclic.tar.gz");
+        write_tar_gz(
+            &cyclic,
+            &[
+                ("a", tar::EntryType::Symlink, Some("b"), b""),
+                ("b", tar::EntryType::Symlink, Some("a"), b""),
+            ],
+        );
+        let err = extract_archive(&cyclic, ArchiveKind::TarGz, &tmp.path().join("out_cyclic"))
+            .unwrap_err();
+        assert_eq!(err.code(), "INVALID_ARTIFACT");
+
+        // 5. File written through an intra-archive symlink is rejected.
+        let traverse_file = tmp.path().join("traverse_file.tar.gz");
+        write_tar_gz(
+            &traverse_file,
+            &[
+                ("sub/", tar::EntryType::Directory, None, b""),
+                ("alias", tar::EntryType::Symlink, Some("sub"), b""),
+                ("alias/file.txt", tar::EntryType::Regular, None, b"data"),
+            ],
+        );
+        let err = extract_archive(
+            &traverse_file,
+            ArchiveKind::TarGz,
+            &tmp.path().join("out_traverse_file"),
+        )
+        .unwrap_err();
+        assert_eq!(err.code(), "INVALID_ARTIFACT");
+
+        // 6. Symlink escaping the unwrapped single top-level directory is rejected.
+        let unwrap_escape = tmp.path().join("unwrap_escape.tar.gz");
+        write_tar_gz(
+            &unwrap_escape,
+            &[
+                ("blpapi_cpp_3.26.5.1/", tar::EntryType::Directory, None, b""),
+                (
+                    "blpapi_cpp_3.26.5.1/sub/up",
+                    tar::EntryType::Symlink,
+                    Some("../.."),
+                    b"",
+                ),
+            ],
+        );
+        let err = extract_archive(
+            &unwrap_escape,
+            ArchiveKind::TarGz,
+            &tmp.path().join("out_unwrap_escape"),
+        )
+        .unwrap_err();
+        assert_eq!(err.code(), "INVALID_ARTIFACT");
+
+        // 7. Legitimate intra-archive library symlinks inside a single top-level directory succeed.
+        let valid = tmp.path().join("valid_symlinks.tar.gz");
+        write_tar_gz(
+            &valid,
+            &[
+                ("blpapi_cpp_3.26.5.1/", tar::EntryType::Directory, None, b""),
+                (
+                    "blpapi_cpp_3.26.5.1/Linux/libblpapi3_64.so.3.26",
+                    tar::EntryType::Regular,
+                    None,
+                    b"elf",
+                ),
+                (
+                    "blpapi_cpp_3.26.5.1/Linux/libblpapi3_64.so",
+                    tar::EntryType::Symlink,
+                    Some("libblpapi3_64.so.3.26"),
+                    b"",
+                ),
+                (
+                    "blpapi_cpp_3.26.5.1/lib/libblpapi3_64.so",
+                    tar::EntryType::Symlink,
+                    Some("../Linux/libblpapi3_64.so"),
+                    b"",
+                ),
+            ],
+        );
+        let dest_valid = tmp.path().join("out_valid_symlinks");
+        extract_archive(&valid, ArchiveKind::TarGz, &dest_valid).unwrap();
+        assert!(dest_valid.join("Linux/libblpapi3_64.so.3.26").is_file());
+        #[cfg(unix)]
+        {
+            assert_eq!(
+                fs::read_link(dest_valid.join("Linux/libblpapi3_64.so")).unwrap(),
+                PathBuf::from("libblpapi3_64.so.3.26")
+            );
+            assert_eq!(
+                fs::read_link(dest_valid.join("lib/libblpapi3_64.so")).unwrap(),
+                PathBuf::from("../Linux/libblpapi3_64.so")
+            );
+        }
     }
 
     #[test]
