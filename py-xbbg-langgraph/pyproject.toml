@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "xbbg-langgraph"
 version = "0.1.0"
 description = "LangChain and LangGraph tools for Bloomberg workflows backed by Python xbbg"
-readme = { text = "LangChain/LangGraph-compatible Bloomberg tools backed by xbbg. Includes bounded request tools, finite streaming snapshots, native extension helpers, and content-and-artifact results. See https://github.com/underloam/xbbg#python-langchain-and-langgraph for installation and usage. Bloomberg access and SDK runtime libraries are required for live requests.", content-type = "text/plain" }
+readme = "README.md"
 requires-python = ">=3.11,<3.15"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
