@@ -133,6 +133,11 @@ pub struct Hint {
     pub label: String,
     /// The directory.
     pub dir: PathBuf,
+    /// When `true`, an empty or absent directory is skipped quietly rather than recorded in
+    /// [`Located::rejected`]. Any library file that is present there and fails to open is still
+    /// reported.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub optional: bool,
 }
 
 /// Which rule produced a candidate or a rejection.
@@ -439,7 +444,13 @@ impl Search {
             if dir.is_file() {
                 self.push(dir, SourceKind::Hint, &hint.label, None);
             } else {
-                self.directory(&dir, Layout::Sdk, SourceKind::Hint, &hint.label, true);
+                self.directory(
+                    &dir,
+                    Layout::Sdk,
+                    SourceKind::Hint,
+                    &hint.label,
+                    !hint.optional,
+                );
             }
         }
 
@@ -825,6 +836,7 @@ mod tests {
         request.hints = vec![Hint {
             label: "blpapi_python".into(),
             dir: root.join("wheel"),
+            optional: false,
         }];
 
         let found = locate(&request);
@@ -900,6 +912,7 @@ mod tests {
         request.hints = vec![Hint {
             label: "again".into(),
             dir: tmp.path().join("sdk"),
+            optional: false,
         }];
         let found = locate(&request);
         assert_eq!(paths(&found), [library]);
@@ -1138,10 +1151,12 @@ mod tests {
             Hint {
                 label: "first".into(),
                 dir: tmp.path().join("none"),
+                optional: false,
             },
             Hint {
                 label: "second".into(),
                 dir: tmp.path().join("one/libblpapi3_64.so"),
+                optional: false,
             },
         ];
         let found = locate(&request);
@@ -1149,6 +1164,36 @@ mod tests {
         assert_eq!(found.candidates[0].detail, "second");
         assert_eq!(found.rejected.len(), 1);
         assert_eq!(found.rejected[0].detail, "first");
+    }
+
+    #[test]
+    fn optional_hint_finds_sibling_and_lib_layouts_without_rejecting_empty_dirs() {
+        let tmp = temp();
+        let empty = tmp.path().join("empty_addon");
+        fs::create_dir_all(&empty).expect("create empty dir");
+        let mut req = request(Platform::MacosAarch64, &[]);
+        req.hints = vec![Hint {
+            label: "addon_dir".into(),
+            dir: empty.clone(),
+            optional: true,
+        }];
+        let found = locate(&req);
+        assert!(found.candidates.is_empty());
+        assert!(found.rejected.is_empty(), "{:?}", found.rejected);
+
+        // Runtime placed in <addon_dir>/lib (relocatable @loader_path/lib layout) is found.
+        let lib_file = empty.join("lib/libblpapi3_64.dylib");
+        touch(&lib_file);
+        let found = locate(&req);
+        assert_eq!(paths(&found), [lib_file.as_path()]);
+        assert_eq!(found.candidates[0].source, SourceKind::Hint);
+        assert_eq!(found.candidates[0].detail, "addon_dir");
+
+        // Runtime placed directly beside the addon (@loader_path) takes precedence over lib/.
+        let sibling_file = empty.join("libblpapi3_64.dylib");
+        touch(&sibling_file);
+        let found = locate(&req);
+        assert_eq!(paths(&found), [sibling_file, lib_file]);
     }
 
     #[test]
@@ -1411,6 +1456,7 @@ mod tests {
             hints: vec![Hint {
                 label: "blpapi_python".into(),
                 dir: PathBuf::from("wheel"),
+                optional: false,
             }],
             env: Some(BTreeMap::from([("PATH".to_owned(), "x".to_owned())])),
             cache_root: Some(PathBuf::from("cache")),

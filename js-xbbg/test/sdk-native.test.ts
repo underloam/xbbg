@@ -38,6 +38,48 @@ describe.skipIf(!fs.existsSync(nativePath) || sdkRoot.length === 0)(
       expect(native.sdkVersion()).toBeNull();
     });
 
+    test('finds a runtime placed beside the addon or in its lib/ subdirectory without rejecting an empty addon dir', () => {
+      const emptyAddonDir = path.join(scratch, 'empty-addon');
+      fs.mkdirSync(emptyAddonDir);
+      const emptyLocated = native.locateSdk({
+        env: {},
+        hints: [{ dir: emptyAddonDir, label: 'addon_dir', optional: true }],
+      });
+      expect(emptyLocated.rejected.filter((r) => r.detail === 'addon_dir')).toStrictEqual([]);
+
+      const realCandidate = native.locateSdk({ env: { BLPAPI_ROOT: sdkRoot } }).candidates[0];
+      if (realCandidate === undefined) {
+        throw new Error('expected BLPAPI_ROOT to yield at least one runtime candidate');
+      }
+      const libName = path.basename(realCandidate.path);
+
+      const libSubdirAddon = path.join(scratch, 'relocatable-lib');
+      fs.mkdirSync(path.join(libSubdirAddon, 'lib'), { recursive: true });
+      fs.writeFileSync(path.join(libSubdirAddon, 'lib', libName), 'placeholder');
+      const fromLib = native.locateSdk({
+        env: {},
+        hints: [{ dir: libSubdirAddon, label: 'addon_dir', optional: true }],
+      });
+      expect(fromLib.candidates[0]).toMatchObject({
+        detail: 'addon_dir',
+        path: path.join(libSubdirAddon, 'lib', libName),
+        source: 'hint',
+      });
+
+      const siblingAddon = path.join(scratch, 'relocatable-sibling');
+      fs.mkdirSync(siblingAddon);
+      fs.writeFileSync(path.join(siblingAddon, libName), 'placeholder');
+      const fromSibling = native.locateSdk({
+        env: {},
+        hints: [{ dir: siblingAddon, label: 'addon_dir', optional: true }],
+      });
+      expect(fromSibling.candidates[0]).toMatchObject({
+        detail: 'addon_dir',
+        path: path.join(siblingAddon, libName),
+        source: 'hint',
+      });
+    });
+
     test('refuses an unknown request field', () => {
       expect(() => native.loadSdk({ bogus: true } as never)).toThrow(/bogus/u);
     });

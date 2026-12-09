@@ -32,6 +32,7 @@ fn a_bogus_first_candidate_is_rejected_and_the_real_runtime_loads_once() {
         hints: vec![Hint {
             label: "real".to_owned(),
             dir: real.parent().expect("a library has a directory").to_owned(),
+            optional: false,
         }],
         ..LocateRequest::default()
     };

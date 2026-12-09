@@ -104,6 +104,19 @@ describe(sdkLocateRequest, () => {
 
     expect(request.env).toStrictEqual({});
   });
+
+  it('includes the addon directory as an optional hint for relocatable deployments', () => {
+    const addonDir = path.join('synthetic', 'addon');
+    const request = sdkLocateRequest({
+      addonDir,
+      env: {},
+    });
+
+    expect(request).toStrictEqual({
+      env: {},
+      hints: [{ dir: addonDir, label: 'addon_dir', optional: true }],
+    });
+  });
 });
 
 describe(loadBloombergRuntime, () => {

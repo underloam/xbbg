@@ -11,6 +11,7 @@ import { loadBloombergRuntime } from './sdk-load';
 const nodeRequire = createRequire(__filename);
 
 let cachedAddon: NativeAddon | null = null;
+let cachedAddonDir: string | null = null;
 let runtimeLoaded = false;
 
 function isNativeAddon(value: unknown): value is NativeAddon {
@@ -109,6 +110,7 @@ export function loadNativeAddonWithoutRuntime(): NativeAddon {
     );
   }
   cachedAddon = loaded;
+  cachedAddonDir = path.dirname(modulePath);
   return loaded;
 }
 
@@ -119,7 +121,10 @@ export function loadNativeAddon(): NativeAddon {
   const addon = loadNativeAddonWithoutRuntime();
   if (!runtimeLoaded) {
     const repoRoot = checkoutRepoRoot();
-    loadBloombergRuntime(addon, repoRoot === undefined ? {} : { repoRoot });
+    loadBloombergRuntime(addon, {
+      ...(cachedAddonDir === null ? {} : { addonDir: cachedAddonDir }),
+      ...(repoRoot === undefined ? {} : { repoRoot }),
+    });
     runtimeLoaded = true;
   }
   return addon;

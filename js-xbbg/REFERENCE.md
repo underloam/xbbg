@@ -18,10 +18,11 @@ The engine addon links no Bloomberg library, so it loads on any machine. Right a
 2. `BLPAPI_ROOT`: an SDK root; the library is looked for in the SDK's own layouts (`lib`, `Linux`, `Darwin`, `bin`, and versioned subdirectories).
 3. `XBBG_DEV_SDK_ROOT`: the same layouts; a relative value is resolved against the repository checkout (development only).
 4. `vendor/blpapi-sdk/<newest>` inside the repository checkout (development only; a package installed from npm has none).
-5. The Bloomberg Terminal folders: `C:\blp\DAPI` and the other standard Windows locations, `~/blp/DAPI` and `/opt/bloomberg/DAPI` elsewhere.
-6. The operating system's library search variables: `PATH` on Windows, `LD_LIBRARY_PATH` on Linux, `DYLD_LIBRARY_PATH` then `DYLD_FALLBACK_LIBRARY_PATH` on macOS.
-7. The operating system's own library search, where a system-wide install lives: the `ldconfig` cache and default library directories on Linux, `/usr/local/lib` and `/usr/lib` on macOS, the application and system directories on Windows.
-8. The xbbg install cache (`XBBG_CACHE_DIR`; otherwise `%LOCALAPPDATA%\xbbg` on Windows, `~/Library/Caches/xbbg` on macOS, `$XDG_CACHE_HOME/xbbg` or `~/.cache/xbbg` elsewhere), the same cache the Java and Python packages use. Only installs whose library matches the SHA-256 in their `provenance.json` are loaded, and the cache is only read when nothing before it loaded.
+5. The directory holding `napi_xbbg.node` and its `lib/` (and SDK) subdirectories, for relocatable deployments that place the runtime beside the addon.
+6. The Bloomberg Terminal folders: `C:\blp\DAPI` and the other standard Windows locations, `~/blp/DAPI` and `/opt/bloomberg/DAPI` elsewhere.
+7. The operating system's library search variables: `PATH` on Windows, `LD_LIBRARY_PATH` on Linux, `DYLD_LIBRARY_PATH` then `DYLD_FALLBACK_LIBRARY_PATH` on macOS.
+8. The operating system's own library search, where a system-wide install lives: the `ldconfig` cache and default library directories on Linux, `/usr/local/lib` and `/usr/lib` on macOS, the application and system directories on Windows.
+9. The xbbg install cache (`XBBG_CACHE_DIR`; otherwise `%LOCALAPPDATA%\xbbg` on Windows, `~/Library/Caches/xbbg` on macOS, `$XDG_CACHE_HOME/xbbg` or `~/.cache/xbbg` elsewhere), the same cache the Java and Python packages use. Only installs whose library matches the SHA-256 in their `provenance.json` are loaded, and the cache is only read when nothing before it loaded.
 
 The environment variables are read from `process.env` when the module is imported and handed to the search, so a value your own code assigned before the first `import` of `@xbbg/core` takes effect under Node, Bun and worker threads alike. The runtime is loaded once per process; assignments made after that do not move it.
 

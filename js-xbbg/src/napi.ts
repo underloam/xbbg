@@ -381,7 +381,7 @@ export interface SdkLocateRequest {
   /** A runtime directory or library file that outranks every other rule. */
   explicit?: string;
   /** Host-only directories tried after the vendored SDK, in order. */
-  hints?: readonly { label: string; dir: string }[];
+  hints?: readonly { label: string; dir: string; optional?: boolean }[];
   /** The host's view of the environment; omitted means the operating system's. */
   env?: Readonly<Record<string, string>>;
   /** Overrides `XBBG_CACHE_DIR` and the default cache location. */
