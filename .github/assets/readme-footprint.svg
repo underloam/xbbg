@@ -22,42 +22,42 @@
     <line x1="24" y1="44" x2="696" y2="44" stroke="#ffffff" stroke-opacity="0.10"/>
     <g transform="translate(24 58)">
       <text x="0" y="15" font-size="15" font-weight="800" fill="#ffffff">xbbg 1.8.1 + narwhals 2.28.0</text>
-      <text x="0" y="32" font-size="12" fill="#b5cac3">No blpapi wheel or mandatory pandas/NumPy</text>
-      <rect x="296" y="7" width="250" height="20" rx="6" fill="#ffffff" fill-opacity="0.05"/>
-      <rect x="296" y="7" width="26" height="20" rx="6" fill="#5eead4" fill-opacity="0.95"/>
-      <text x="332" y="22" font-family="'JetBrains Mono', 'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" font-size="15" font-weight="800" fill="#5eead4">19.8 MiB</text>
+      <text x="0" y="32" font-size="11.5" fill="#b5cac3">No blpapi wheel or mandatory pandas/NumPy</text>
+      <rect x="284" y="7" width="216" height="20" rx="6" fill="#ffffff" fill-opacity="0.05"/>
+      <rect x="284" y="7" width="22" height="20" rx="6" fill="#5eead4" fill-opacity="0.95"/>
+      <text x="316" y="22" font-family="'JetBrains Mono', 'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" font-size="14.5" font-weight="800" fill="#5eead4">19.8 MiB</text>
       <text x="672" y="22" font-size="13" font-weight="700" fill="#5eead4" text-anchor="end">1.0×</text>
     </g>
     <g transform="translate(24 103)">
       <text x="0" y="15" font-size="15" font-weight="600" fill="#b5cac3">raw blpapi 3.26.8.1</text>
-      <text x="0" y="32" font-size="12" fill="#b5cac3">Low-level C++ bindings only (no DataFrames)</text>
-      <rect x="296" y="7" width="250" height="20" rx="6" fill="#ffffff" fill-opacity="0.05"/>
-      <rect x="296" y="7" width="19" height="20" rx="6" fill="#ffffff" fill-opacity="0.25"/>
-      <text x="325" y="22" font-family="'JetBrains Mono', 'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" font-size="15" font-weight="800" fill="#ffffff">14.7 MiB</text>
+      <text x="0" y="32" font-size="11.5" fill="#b5cac3">Low-level C++ bindings only (no DataFrames)</text>
+      <rect x="284" y="7" width="216" height="20" rx="6" fill="#ffffff" fill-opacity="0.05"/>
+      <rect x="284" y="7" width="17" height="20" rx="6" fill="#ffffff" fill-opacity="0.25"/>
+      <text x="311" y="22" font-family="'JetBrains Mono', 'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" font-size="14.5" font-weight="800" fill="#ffffff">14.7 MiB</text>
       <text x="672" y="22" font-size="13" font-weight="500" fill="#b5cac3" text-anchor="end">0.74×</text>
     </g>
     <g transform="translate(24 148)">
       <text x="0" y="15" font-size="15" font-weight="600" fill="#b5cac3">pdblp 0.1.8 / blp 0.0.4</text>
-      <text x="0" y="32" font-size="12" fill="#b5cac3">+ pandas 3.0.5 + numpy 2.5.3 + blpapi</text>
-      <rect x="296" y="7" width="250" height="20" rx="6" fill="#ffffff" fill-opacity="0.05"/>
-      <rect x="296" y="7" width="171" height="20" rx="6" fill="#ffffff" fill-opacity="0.25"/>
-      <text x="477" y="22" font-family="'JetBrains Mono', 'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" font-size="15" font-weight="800" fill="#ffffff">131.0 MiB</text>
+      <text x="0" y="32" font-size="11.5" fill="#b5cac3">+ pandas 3.0.5 + numpy 2.5.3 + blpapi</text>
+      <rect x="284" y="7" width="216" height="20" rx="6" fill="#ffffff" fill-opacity="0.05"/>
+      <rect x="284" y="7" width="148" height="20" rx="6" fill="#ffffff" fill-opacity="0.25"/>
+      <text x="442" y="22" font-family="'JetBrains Mono', 'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" font-size="14.5" font-weight="800" fill="#ffffff">131.0 MiB</text>
       <text x="672" y="22" font-size="13" font-weight="500" fill="#b5cac3" text-anchor="end">6.6×</text>
     </g>
     <g transform="translate(24 193)">
       <text x="0" y="15" font-size="15" font-weight="600" fill="#b5cac3">bbg-fetch 3.2.0</text>
-      <text x="0" y="32" font-size="12" fill="#b5cac3">+ pandas 3.0.5 + numpy 2.5.3 + blpapi</text>
-      <rect x="296" y="7" width="250" height="20" rx="6" fill="#ffffff" fill-opacity="0.05"/>
-      <rect x="296" y="7" width="171" height="20" rx="6" fill="#ffffff" fill-opacity="0.25"/>
-      <text x="477" y="22" font-family="'JetBrains Mono', 'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" font-size="15" font-weight="800" fill="#ffffff">130.9 MiB</text>
+      <text x="0" y="32" font-size="11.5" fill="#b5cac3">+ pandas 3.0.5 + numpy 2.5.3 + blpapi</text>
+      <rect x="284" y="7" width="216" height="20" rx="6" fill="#ffffff" fill-opacity="0.05"/>
+      <rect x="284" y="7" width="148" height="20" rx="6" fill="#ffffff" fill-opacity="0.25"/>
+      <text x="442" y="22" font-family="'JetBrains Mono', 'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" font-size="14.5" font-weight="800" fill="#ffffff">130.9 MiB</text>
       <text x="672" y="22" font-size="13" font-weight="500" fill="#b5cac3" text-anchor="end">6.6×</text>
     </g>
     <g transform="translate(24 238)">
       <text x="0" y="15" font-size="15" font-weight="600" fill="#b5cac3">polars-bloomberg 0.6.0</text>
-      <text x="0" y="32" font-size="12" fill="#b5cac3">+ polars 1.44.2 + blpapi 3.26.8.1</text>
-      <rect x="296" y="7" width="250" height="20" rx="6" fill="#ffffff" fill-opacity="0.05"/>
-      <rect x="296" y="7" width="250" height="20" rx="6" fill="#ffffff" fill-opacity="0.25"/>
-      <text x="556" y="22" font-family="'JetBrains Mono', 'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" font-size="15" font-weight="800" fill="#ffffff">191.1 MiB</text>
+      <text x="0" y="32" font-size="11.5" fill="#b5cac3">+ polars 1.44.2 + blpapi 3.26.8.1</text>
+      <rect x="284" y="7" width="216" height="20" rx="6" fill="#ffffff" fill-opacity="0.05"/>
+      <rect x="284" y="7" width="216" height="20" rx="6" fill="#ffffff" fill-opacity="0.25"/>
+      <text x="510" y="22" font-family="'JetBrains Mono', 'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" font-size="14.5" font-weight="800" fill="#ffffff">191.1 MiB</text>
       <text x="672" y="22" font-size="13" font-weight="500" fill="#b5cac3" text-anchor="end">9.6×</text>
     </g>
   </g>

@@ -31,14 +31,14 @@
     <text x="3" y="98" font-size="21" font-weight="500" fill="#d6e2dd" opacity="0.84">Intuitive APIs for market data</text>
   </g>
 
-  <g transform="translate(684 69)" font-family="Inter, Segoe UI, Arial, sans-serif">
+  <g transform="translate(648 69)" font-family="Inter, Segoe UI, Arial, sans-serif">
     <g transform="translate(0 0)">
       <rect x="0" y="8" width="34" height="34" rx="5" stroke="#e8f0ec" stroke-width="3" opacity="0.9"/>
       <path d="M9 0v12M25 0v12M9 42v12M25 42v12M-8 17h12M-8 33h12M30 17h12M30 33h12" stroke="#e8f0ec" stroke-width="3" stroke-linecap="round" opacity="0.9"/>
       <text x="62" y="18" font-size="16" fill="#b9c5c1">Rust engine</text>
       <text x="62" y="47" font-size="24" font-weight="800" fill="#ffffff">Shared core</text>
     </g>
-    <g transform="translate(258 0)">
+    <g transform="translate(282 0)">
       <path d="M17 3l17 7v16c0 19-17 27-17 27S0 45 0 26V10l17-7z" stroke="#e8f0ec" stroke-width="3" fill="none" opacity="0.9"/>
       <text x="62" y="18" font-size="16" fill="#b9c5c1">Typed requests</text>
       <text x="62" y="47" font-size="24" font-weight="800" fill="#ffffff">Clear shapes</text>
@@ -49,7 +49,7 @@
       <text x="62" y="14" font-size="16" fill="#b9c5c1">Clear outputs</text>
       <text x="62" y="43" font-size="24" font-weight="800" fill="#ffffff">Arrow-native</text>
     </g>
-    <g transform="translate(258 88)">
+    <g transform="translate(282 88)">
       <path d="M4 4l24 24L4 52" stroke="#e8f0ec" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
       <text x="62" y="14" font-size="16" fill="#b9c5c1">Get started</text>
       <text x="62" y="43" font-size="24" font-weight="800" fill="#ffffff">Quickstart</text>
