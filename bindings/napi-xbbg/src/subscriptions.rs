@@ -698,13 +698,12 @@ impl ToNapiValue for NativeSubscriptionDeliveryRead {
             }
             PreparedDelivery::Data(data) => {
                 let env_wrapper = Env::from_raw(env);
-                let projected = NativeSubscriptionDeliveryOutput::from_parts(
-                    data.kind,
-                    data.data.clone(),
-                    data.gap_before,
-                    format,
-                )
-                .and_then(|out| project_subscription_delivery(&env_wrapper, out, project.as_ref()));
+                let (kind, batch, gap_before, publication_ack) = data.into_parts();
+                let projected =
+                    NativeSubscriptionDeliveryOutput::from_parts(kind, batch, gap_before, format)
+                        .and_then(|out| {
+                            project_subscription_delivery(&env_wrapper, out, project.as_ref())
+                        });
                 if host.is_closed() {
                     return unsafe { Option::<()>::to_napi_value(env, None) };
                 }
@@ -726,7 +725,7 @@ impl ToNapiValue for NativeSubscriptionDeliveryRead {
                             .map_err(|err| delivery_conversion_error(env, err))?
                     })
                     .map_err(|err| delivery_conversion_error(env, err))?;
-                let Some(id) = data.publish(&host) else {
+                let Some(id) = publication_ack.publish(&host) else {
                     return unsafe { Option::<()>::to_napi_value(env, None) };
                 };
                 *publication

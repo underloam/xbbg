@@ -842,6 +842,95 @@ mod tests {
     }
 
     #[test]
+    fn host_delivery_into_parts_transfers_arrow_buffers_without_copying() {
+        use xbbg_async::engine::state::{
+            FieldLayout, SubscriptionUpdate, subscription_channel_with_policy,
+        };
+        use xbbg_async::engine::{OverflowPolicy, SharedSubscriptionStatus};
+        use xbbg_async::subscription_consumer::SubscriptionConsumer;
+        use xbbg_host::subscription::{HostSubscription, PreparedDelivery, ReadOutcome};
+
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .expect("runtime");
+        runtime.block_on(async {
+            let (tx, rx) = subscription_channel_with_policy(1, OverflowPolicy::DropOldest);
+            let host = HostSubscription::from_consumer(
+                SubscriptionConsumer::from_receiver(rx),
+                SharedSubscriptionStatus::default(),
+                true,
+                1,
+                None,
+            );
+            for timestamp_us in [1, 2] {
+                tx.try_send(Ok(SubscriptionUpdate {
+                    timestamp_us,
+                    topic_id: 1,
+                    topic: Arc::from("SYNTHETIC Equity"),
+                    layout: Arc::new(FieldLayout::new(1, Vec::new())),
+                    values: Default::default(),
+                }))
+                .expect("synthetic update");
+            }
+            let ReadOutcome::Ready(read) =
+                host.next_delivery(Some(1), None).await.expect("delivery")
+            else {
+                panic!("expected ready delivery read");
+            };
+            let PreparedDelivery::Data(data) = read.prepare() else {
+                panic!("expected delivery data");
+            };
+            let (_kind, batch, _gap_before, publication_ack) = data.into_parts();
+            let original = batch
+                .column(0)
+                .as_any()
+                .downcast_ref::<TimestampMicrosecondArray>()
+                .expect("timestamp")
+                .values()
+                .inner()
+                .as_ptr();
+            let mut native = NativeArrowBatch::from_record_batch(batch).expect("export");
+            let transferred = native.columns[0].data.as_mut().expect("timestamp buffer");
+            assert_eq!(
+                transferred.as_ptr(),
+                original,
+                "DeliveryData::into_parts must preserve unique Arrow buffer ownership"
+            );
+            transferred.as_slice_mut()[..8].copy_from_slice(&99_i64.to_ne_bytes());
+            drop(native);
+            drop(publication_ack);
+
+            let ReadOutcome::Ready(retried) = host
+                .next_delivery(Some(1), None)
+                .await
+                .expect("restored delivery")
+            else {
+                panic!("expected ready restored delivery read");
+            };
+            let PreparedDelivery::Data(restored) = retried.prepare() else {
+                panic!("expected restored delivery data");
+            };
+            assert_eq!(
+                restored.gap_before.expect("restored gap").dropped_updates,
+                1
+            );
+            assert_eq!(
+                restored
+                    .data
+                    .column(0)
+                    .as_any()
+                    .downcast_ref::<TimestampMicrosecondArray>()
+                    .expect("timestamp")
+                    .value(0),
+                2
+            );
+            let id = restored.publish(&host).expect("publish");
+            assert!(host.commit_delivery(id).expect("commit"));
+        });
+    }
+
+    #[test]
     fn duplicate_columns_never_export_aliasing_mutable_buffers() {
         let values = Arc::new(Int64Array::from(vec![7_i64, 11]));
         let schema = Arc::new(Schema::new(vec![

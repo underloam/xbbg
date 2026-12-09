@@ -245,11 +245,48 @@ impl DeliveryRead {
     }
 }
 
-impl DeliveryData {
+/// Data-free acknowledgement split from [`DeliveryData`] so a host can move
+/// out the `RecordBatch` (preserving unique Arrow buffer ownership for zero-copy
+/// transfer) before registering publication.
+pub struct DeliveryPublication {
+    ack: SubscriptionDeliveryAck,
+    close_rx: watch::Receiver<bool>,
+}
+
+impl DeliveryPublication {
     /// Register the acknowledgement after conversion; `None` (rolled back)
     /// when close won during conversion.
     pub fn publish(self, subscription: &HostSubscription) -> Option<u64> {
         subscription.register(PendingDelivery::Data(self.ack), &self.close_rx)
+    }
+}
+
+impl DeliveryData {
+    /// Split the moved-out delivery fields from the data-free publication handle
+    /// so callers can take ownership of `data` without cloning Arrow buffers.
+    pub fn into_parts(
+        self,
+    ) -> (
+        SubscriptionDeliveryMode,
+        RecordBatch,
+        Option<SubscriptionGap>,
+        DeliveryPublication,
+    ) {
+        (
+            self.kind,
+            self.data,
+            self.gap_before,
+            DeliveryPublication {
+                ack: self.ack,
+                close_rx: self.close_rx,
+            },
+        )
+    }
+
+    /// Register the acknowledgement after conversion; `None` (rolled back)
+    /// when close won during conversion.
+    pub fn publish(self, subscription: &HostSubscription) -> Option<u64> {
+        self.into_parts().3.publish(subscription)
     }
 }
 
