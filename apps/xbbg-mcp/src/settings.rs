@@ -13,6 +13,7 @@ use xbbg_async::engine::EngineConfig;
 use xbbg_host::config::{AuthConfigSpec, EngineConfigSpec, RetryPolicySpec};
 use xbbg_host::errors::HostError;
 
+use crate::runtime::is_unfilled_user_config_placeholder;
 use crate::serialization::{MIN_RESULT_BYTES, ResultLimits};
 
 const HOST: &[&str] = &[
@@ -159,10 +160,14 @@ struct Env<'a> {
 }
 
 impl Env<'_> {
+    fn raw(&self, key: &str) -> Option<String> {
+        (self.get)(key).filter(|value| !is_unfilled_user_config_placeholder(value))
+    }
+
     /// The first variable with a non-blank value, trimmed.
     fn string(&self, keys: &[&str]) -> Option<String> {
         keys.iter().find_map(|key| {
-            (self.get)(key)
+            self.raw(key)
                 .map(|value| value.trim().to_string())
                 .filter(|value| !value.is_empty())
         })
@@ -171,7 +176,7 @@ impl Env<'_> {
     /// The first variable that is set at all, as a comma-separated list; blank entries are dropped.
     fn csv(&self, keys: &[&str]) -> Option<Vec<String>> {
         keys.iter().find_map(|key| {
-            (self.get)(key).map(|value| {
+            self.raw(key).map(|value| {
                 value
                     .split(',')
                     .map(str::trim)
@@ -189,7 +194,7 @@ impl Env<'_> {
         parser: impl Fn(&str) -> Result<T, E>,
     ) -> Result<Option<T>, String> {
         for key in keys {
-            if let Some(raw) = (self.get)(key) {
+            if let Some(raw) = self.raw(key) {
                 let value = raw.trim();
                 if value.is_empty() {
                     continue;
@@ -263,7 +268,7 @@ impl Env<'_> {
     fn active<'k>(&self, keys: &[&'k str]) -> &'k str {
         keys.iter()
             .copied()
-            .find(|key| (self.get)(key).is_some_and(|value| !value.trim().is_empty()))
+            .find(|key| self.raw(key).is_some_and(|value| !value.trim().is_empty()))
             .unwrap_or(keys[0])
     }
 
@@ -427,6 +432,20 @@ mod tests {
             EngineConfig::default().request_pool_size
         );
         assert!(config.warmup_services.is_empty());
+    }
+
+    #[test]
+    fn unfilled_mcpb_placeholders_fall_back_to_defaults() {
+        let (config, limits) = settings(&[
+            ("XBBG_MCP_HOST", "${user_config.host}"),
+            ("XBBG_MCP_PORT", "${user_config.port}"),
+            ("XBBG_MCP_AUTH_METHOD", "${user_config.auth_method}"),
+            ("XBBG_MCP_MAX_ROWS", "${user_config.max_rows}"),
+        ])
+        .unwrap();
+        assert_eq!(servers(&config), [ServerAddr::new("localhost", 8194)]);
+        assert_eq!(config.auth, None);
+        assert_eq!(limits.max_rows, ResultLimits::default().max_rows);
     }
 
     #[test]

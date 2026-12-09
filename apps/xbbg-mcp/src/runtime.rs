@@ -21,9 +21,38 @@ pub(crate) const LIB_DIR_VAR: &str = "XBBG_MCP_LIB_DIR";
 pub(crate) const HINT_DIRS_VAR: &str = "XBBG_MCP_HINT_DIRS";
 pub(crate) const REPO_ROOT_VAR: &str = "XBBG_MCP_REPO_ROOT";
 
-/// Builds the locate request from the launcher's variables; an empty variable counts as unset.
+/// Returns whether `value` is an unfilled MCPB `${user_config.<key>}` placeholder.
+///
+/// MCPB hosts pass optional `user_config` entries unexpanded when the user leaves the
+/// field blank in the bundle configuration UI.
+pub(crate) fn is_unfilled_user_config_placeholder(value: &str) -> bool {
+    let trimmed = value.trim();
+    let Some(rest) = trimmed.strip_prefix("${user_config.") else {
+        return false;
+    };
+    let Some(key) = rest.strip_suffix('}') else {
+        return false;
+    };
+    !key.is_empty() && !key.contains('}')
+}
+
+fn non_empty_value(value: OsString) -> Option<OsString> {
+    if value.is_empty() {
+        return None;
+    }
+    if let Some(text) = value.to_str() {
+        let trimmed = text.trim();
+        if trimmed.is_empty() || is_unfilled_user_config_placeholder(trimmed) {
+            return None;
+        }
+    }
+    Some(value)
+}
+
+/// Builds the locate request from the launcher's variables; an empty variable or an
+/// unfilled MCPB `${user_config.*}` placeholder counts as unset.
 pub(crate) fn locate_request(get: impl Fn(&str) -> Option<OsString>) -> LocateRequest {
-    let get = |name: &str| get(name).filter(|value| !value.is_empty());
+    let get = |name: &str| get(name).and_then(non_empty_value);
     LocateRequest {
         explicit: get(LIB_DIR_VAR).map(PathBuf::from),
         hints: get(HINT_DIRS_VAR)
@@ -33,6 +62,7 @@ pub(crate) fn locate_request(get: impl Fn(&str) -> Option<OsString>) -> LocateRe
                     .map(|dir| Hint {
                         label: HINT_DIRS_VAR.to_owned(),
                         dir,
+                        optional: false,
                     })
                     .collect()
             })
@@ -100,6 +130,32 @@ mod tests {
             ]),
             LocateRequest::default()
         );
+        assert_eq!(
+            request(&[
+                (LIB_DIR_VAR, "${user_config.blpapi_lib_dir}".into()),
+                (HINT_DIRS_VAR, "  ".into()),
+                (REPO_ROOT_VAR, " ${user_config.repo_root} ".into()),
+            ]),
+            LocateRequest::default()
+        );
+    }
+
+    #[test]
+    fn placeholder_detection_only_skips_unfilled_user_config_tokens() {
+        assert!(is_unfilled_user_config_placeholder(
+            "${user_config.blpapi_lib_dir}"
+        ));
+        assert!(is_unfilled_user_config_placeholder(
+            "  ${user_config.host}  "
+        ));
+        assert!(!is_unfilled_user_config_placeholder("${user_config.}"));
+        assert!(!is_unfilled_user_config_placeholder(
+            "${user_config.a}/${user_config.b}"
+        ));
+        assert!(!is_unfilled_user_config_placeholder(
+            "/opt/${user_config.blpapi_lib_dir}/lib"
+        ));
+        assert!(!is_unfilled_user_config_placeholder("/opt/blpapi/lib"));
     }
 
     #[test]

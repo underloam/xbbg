@@ -18,7 +18,8 @@ def test_windows_launcher_leaves_the_runtime_search_to_the_binary() -> None:
     assert package_xbbg_mcpb.MISSING_REAL_BINARY_MESSAGE in launcher
     assert 'EnvironmentVariables["XBBG_MCP_HINT_DIRS"] = $hintDir' in launcher
     assert '$ErrorActionPreference = "Continue"' in launcher
-    assert "-not $env:XBBG_MCP_LIB_DIR -and -not $env:XBBG_MCP_HINT_DIRS" in launcher
+    assert r"^\$\{user_config\.[^}]+\}$" in launcher
+    assert "-not $explicitLibDir -and -not $env:XBBG_MCP_HINT_DIRS" in launcher
     assert "find_spec" in launcher
     for removed in (
         "requiredBlpapiVersion",
@@ -40,6 +41,8 @@ def test_posix_launcher_passes_hints_and_never_touches_the_loader_path() -> None
     ):
         assert "export XBBG_MCP_HINT_DIRS" in launcher
         assert "export XBBG_MCP_REPO_ROOT" in launcher
+        assert "has_explicit_lib_dir" in launcher
+        assert "${user_config." in launcher
         for removed in ("export DYLD_", "export LD_LIBRARY_PATH", "export PATH", "contains_blpapi_lib"):
             assert removed not in launcher
 

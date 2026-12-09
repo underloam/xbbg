@@ -152,7 +152,11 @@ $startInfo = New-Object System.Diagnostics.ProcessStartInfo
 $startInfo.FileName = $realBin
 $startInfo.Arguments = (@($args | ForEach-Object { Format-Argument $_ }) -join ' ')
 $startInfo.UseShellExecute = $false
-if (-not $env:XBBG_MCP_LIB_DIR -and -not $env:XBBG_MCP_HINT_DIRS) {
+$explicitLibDir = if ($env:XBBG_MCP_LIB_DIR) { $env:XBBG_MCP_LIB_DIR.Trim() } else { "" }
+if ($explicitLibDir -match '^\$\{user_config\.[^}]+\}$') {
+    $explicitLibDir = ""
+}
+if (-not $explicitLibDir -and -not $env:XBBG_MCP_HINT_DIRS) {
     $hintDir = Find-PythonBlpapiDir
     if ($hintDir) {
         $startInfo.EnvironmentVariables["XBBG_MCP_HINT_DIRS"] = $hintDir

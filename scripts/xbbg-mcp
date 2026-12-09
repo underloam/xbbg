@@ -66,6 +66,24 @@ print(Path(origin).resolve().parent)
 PY
 }
 
+has_explicit_lib_dir() {
+    value=${XBBG_MCP_LIB_DIR:-}
+    while [ "${value# }" != "$value" ]; do value=${value# }; done
+    while [ "${value% }" != "$value" ]; do value=${value% }; done
+    case "$value" in
+        "") return 1 ;;
+        '${user_config.'*'}')
+            inner=${value#'${user_config.'}
+            inner=${inner%'}'}
+            case "$inner" in
+                ""|*"}"*) return 0 ;;
+                *) return 1 ;;
+            esac
+            ;;
+        *) return 0 ;;
+    esac
+}
+
 find_real_binary() {
     if [ "${XBBG_MCP_REAL_BIN:-}" ] && [ -x "$XBBG_MCP_REAL_BIN" ]; then
         printf '%s\n' "$XBBG_MCP_REAL_BIN"
@@ -90,7 +108,7 @@ find_real_binary() {
 }
 
 export_runtime_hints() {
-    if [ -z "${XBBG_MCP_LIB_DIR:-}" ] && [ -z "${XBBG_MCP_HINT_DIRS:-}" ]; then
+    if ! has_explicit_lib_dir && [ -z "${XBBG_MCP_HINT_DIRS:-}" ]; then
         hint_dir=$(find_python_blpapi_dir 2>/dev/null) || hint_dir=
         if [ -n "$hint_dir" ]; then
             export XBBG_MCP_HINT_DIRS="$hint_dir"
