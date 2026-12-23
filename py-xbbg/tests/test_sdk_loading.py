@@ -65,13 +65,21 @@ def _loaded(path, source, detail="", version="3.26.5.1", rejected=()):
 
 @pytest.fixture
 def sdk(monkeypatch):
-    """``xbbg._sdk`` with empty state and no ``blpapi`` wheel."""
+    """``xbbg._sdk`` with empty state, no ``blpapi`` wheel and no conda environment."""
     from xbbg import _sdk
 
     monkeypatch.setattr(_sdk, "_sdk_info", None)
     monkeypatch.setattr(_sdk, "_manual_sdk_path", None)
     monkeypatch.setattr(_sdk, "_blpapi_package_init", lambda: None)
+    monkeypatch.setattr(_sdk, "_conda_library_dir", lambda: None)
     return _sdk
+
+
+def _conda_env(root: Path) -> tuple[Path, Path]:
+    """A conda environment under ``root``: its prefix and the directory conda puts libraries in."""
+    prefix = root / "env"
+    (prefix / "conda-meta").mkdir(parents=True)
+    return prefix, prefix / "Library" / "bin" if os.name == "nt" else prefix / "lib"
 
 
 @pytest.fixture
@@ -118,6 +126,26 @@ def test_request_carries_the_manual_path_and_the_wheel_directory(sdk, monkeypatc
     assert set(request) <= {"explicit", "hints"}
 
 
+def test_request_adds_the_conda_environment_after_the_wheel(monkeypatch, tmp_path):
+    from xbbg import _sdk
+
+    wheel = tmp_path / "site" / "blpapi"
+    prefix, library_dir = _conda_env(tmp_path)
+    monkeypatch.setattr(sys, "base_prefix", str(prefix))
+    monkeypatch.setattr(_sdk, "_manual_sdk_path", None)
+    monkeypatch.setattr(_sdk, "_blpapi_package_init", lambda: wheel / "__init__.py")
+
+    assert _sdk._locate_request() == {
+        "hints": [
+            {"label": "blpapi_python", "dir": str(wheel)},
+            {"label": "conda", "dir": str(library_dir), "optional": True},
+        ]
+    }
+
+    (prefix / "conda-meta").rmdir()
+    assert _sdk._locate_request() == {"hints": [{"label": "blpapi_python", "dir": str(wheel)}]}
+
+
 def test_load_runtime_passes_the_request_and_returns_the_loaded_runtime(sdk, monkeypatch, tmp_path):
     monkeypatch.setattr(sdk, "_manual_sdk_path", tmp_path)
     loaded = _loaded(tmp_path / LIBRARY_NAME, "explicit", tmp_path)
@@ -150,6 +178,7 @@ def test_load_runtime_failure_raises_the_help_with_every_rejection(sdk):
             "BLPAPI_ROOT",
             "XBBG_DEV_SDK_ROOT",
             "blpapi Python package",
+            "conda environment",
             "Bloomberg Terminal (DAPI)",
             "library search path",
             "own library search",
@@ -678,6 +707,23 @@ def _install(root: Path, version: str, *, name: str = "install", content: bytes 
 def _empty_env(tmp_path: Path) -> dict[str, str]:
     """An environment with nothing the search reads, so a request alone decides."""
     return {"XBBG_CACHE_DIR": str(tmp_path / "no-cache"), "HOME": str(tmp_path / "home")}
+
+
+def test_locate_sdk_finds_the_library_conda_installed(core, monkeypatch, tmp_path):
+    from xbbg import _sdk
+
+    prefix, library_dir = _conda_env(tmp_path)
+    library_dir.mkdir(parents=True)
+    (library_dir / LIBRARY_NAME).write_bytes(b"stand-in")
+    monkeypatch.setattr(sys, "base_prefix", str(prefix))
+    monkeypatch.setattr(_sdk, "_manual_sdk_path", None)
+    monkeypatch.setattr(_sdk, "_blpapi_package_init", lambda: None)
+
+    located = core.locate_sdk({**_sdk._locate_request(), "env": _empty_env(tmp_path)})
+
+    first = located["candidates"][0]
+    assert (first["source"], first["detail"]) == ("hint", "conda")
+    assert Path(first["path"]).resolve() == (library_dir / LIBRARY_NAME).resolve()
 
 
 def test_locate_sdk_lists_an_explicit_directory(core, tmp_path):

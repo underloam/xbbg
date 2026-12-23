@@ -45,7 +45,6 @@ pub(crate) fn emit() -> Result<(), Box<dyn std::error::Error>> {
         ("PROFILE", "PROFILE"),
         ("TARGET", "TARGET"),
         ("HOST", "HOST"),
-        ("RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS"),
         ("OPT_LEVEL", "OPT_LEVEL"),
         ("TARGET_FEATURES", "CARGO_CFG_TARGET_FEATURE"),
     ] {
@@ -53,8 +52,10 @@ pub(crate) fn emit() -> Result<(), Box<dyn std::error::Error>> {
         let value = env::var(source).unwrap_or_default();
         println!("cargo:rustc-env=XBBG_BUILD_{key}={value}");
     }
-    let flags = env::var("CARGO_ENCODED_RUSTFLAGS").unwrap_or_default();
-    let mut flags = flags.split('\u{1f}');
+    println!("cargo:rerun-if-env-changed=CARGO_ENCODED_RUSTFLAGS");
+    let rustflags = path_free_rustflags(&env::var("CARGO_ENCODED_RUSTFLAGS").unwrap_or_default());
+    println!("cargo:rustc-env=XBBG_BUILD_RUSTFLAGS={rustflags}");
+    let mut flags = rustflags.split('\u{1f}');
     let mut target_cpu = "default";
     while let Some(flag) = flags.next() {
         let option = if flag == "-C" || flag == "--codegen" {
@@ -84,6 +85,28 @@ pub(crate) fn emit() -> Result<(), Box<dyn std::error::Error>> {
     };
     println!("cargo:rustc-env=XBBG_BUILD_ALLOCATOR={allocator}");
     Ok(())
+}
+
+/// The `\x1f`-encoded rustflags worth recording: those that name no file or directory.
+///
+/// Link arguments, linkers, search paths and path remaps describe the build machine, not the
+/// generated code. A build path inside a shipped library also breaks conda installs: conda
+/// rewrites its build prefix at install time, which shifts every Rust string stored after it.
+pub(crate) fn path_free_rustflags(encoded: &str) -> String {
+    // An option and its separate value (`-C` `target-cpu=x86-64`) are kept or dropped together.
+    let mut options: Vec<Vec<&str>> = Vec::new();
+    for flag in encoded.split('\u{1f}').filter(|flag| !flag.is_empty()) {
+        match options.last_mut() {
+            Some(option) if !flag.starts_with('-') => option.push(flag),
+            _ => options.push(vec![flag]),
+        }
+    }
+    options
+        .into_iter()
+        .filter(|option| !option.iter().any(|flag| flag.contains(['/', '\\'])))
+        .flatten()
+        .collect::<Vec<_>>()
+        .join("\u{1f}")
 }
 
 fn git_output(root: &Path, args: &[&str]) -> Option<String> {

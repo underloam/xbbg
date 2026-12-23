@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 
 ## [Unreleased]
 
+### Fixed
+
+- **A conda environment's `libblpapi` is found.** Since 1.9.0 the runtime is loaded at run time, and nothing in the search order looked at the conda environment's library directory: on macOS, a runtime installed only by conda-forge's `libblpapi` was never found, and on a Windows machine with a Bloomberg Terminal the Terminal's library was loaded instead of the environment's. Python now passes the environment's `lib` (`Library\bin` on Windows) to the search right after the `blpapi` wheel, so explicit paths and `BLPAPI_*` variables still come first. `get_sdk_info()` reports it as `conda`.
+- **Builds no longer record build-machine paths.** The recorded compiler flags (`__build_info__["rustFlags"]`, and the Node and Java build provenance) keep code-generation options but drop those naming files or directories, such as `-C link-arg=-Wl,-rpath,…`. conda rewrites its build prefix inside binaries at install time, which shifts the strings stored after those flags. conda-forge's Linux and macOS builds of 1.4.12 to 1.8.1 are affected (on Linux, `bdp` fails with `AttributeError: … 'BlpSessionError'`); conda-forge 1.9.0 and 1.8.1 build 1 are not.
+
 ## [1.9.0] - 2026-12-09
 
 ### Added

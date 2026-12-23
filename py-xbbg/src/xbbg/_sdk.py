@@ -6,8 +6,9 @@ runtimes, cache provisioning and the load itself live in Rust (``xbbg-sdk`` and 
 are shared with the Node, Java and MCP hosts; this module only passes what Python alone knows:
 
 - the directory given to :func:`set_sdk_path`,
-- an optional provisioning source given to :func:`set_sdk_source`, and
-- the directory of Bloomberg's ``blpapi`` wheel, which it finds without importing the package.
+- an optional provisioning source given to :func:`set_sdk_source`,
+- the directory of Bloomberg's ``blpapi`` wheel, which it finds without importing the package, and
+- the library directory of the conda environment Python runs from, where ``libblpapi`` installs.
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ import json
 import logging
 import os
 from pathlib import Path
+import sys
 import threading
 from typing import TYPE_CHECKING, Any, TypeVar
 
@@ -42,6 +44,9 @@ logger = logging.getLogger(__name__)
 
 #: Label of the host hint that carries the directory of Bloomberg's ``blpapi`` Python package.
 BLPAPI_PYTHON_HINT = "blpapi_python"
+
+#: Label of the host hint that carries the library directory of the conda environment.
+CONDA_HINT = "conda"
 
 #: Bloomberg's public PyPI simple index hosting official ``blpapi`` wheels.
 BLOOMBERG_PYPI_INDEX = "https://blpapi.bloomberg.com/repository/releases/python/simple/"
@@ -86,6 +91,19 @@ def _blpapi_package_init() -> Path | None:
     return Path(spec.origin)
 
 
+def _conda_library_dir() -> Path | None:
+    """Where conda installs shared libraries, when Python runs from a conda environment.
+
+    conda-forge's ``libblpapi`` puts the runtime there. Nothing else in the search order looks at
+    it; on macOS not even the system search does. ``base_prefix`` also covers a venv created from
+    a conda environment's Python.
+    """
+    prefix = Path(sys.base_prefix)
+    if not (prefix / "conda-meta").is_dir():
+        return None
+    return prefix / "Library" / "bin" if os.name == "nt" else prefix / "lib"
+
+
 def _blpapi_distribution_version() -> str | None:
     """The installed ``blpapi`` distribution version (``importlib.metadata`` costs ~80 ms)."""
     import importlib.metadata
@@ -109,9 +127,16 @@ def _locate_request(explicit: Path | None = None) -> dict[str, Any]:
     request: dict[str, Any] = {}
     if explicit is not None:
         request["explicit"] = str(explicit)
+    hints: list[dict[str, Any]] = []
     blpapi_init = _blpapi_package_init()
     if blpapi_init is not None:
-        request["hints"] = [{"label": BLPAPI_PYTHON_HINT, "dir": str(blpapi_init.parent)}]
+        hints.append({"label": BLPAPI_PYTHON_HINT, "dir": str(blpapi_init.parent)})
+    conda_dir = _conda_library_dir()
+    if conda_dir is not None:
+        # Optional: an environment without libblpapi is not a rejected candidate.
+        hints.append({"label": CONDA_HINT, "dir": str(conda_dir), "optional": True})
+    if hints:
+        request["hints"] = hints
     return request
 
 
@@ -129,13 +154,14 @@ def _not_found_help(error: BaseException) -> str:
         "  4. XBBG_DEV_SDK_ROOT - an absolute SDK root, for development checkouts\n"
         "  5. the blpapi Python package: pip install blpapi --index-url "
         f"{BLOOMBERG_PYPI_INDEX}\n"
-        "  6. Bloomberg Terminal (DAPI) - automatically detected if installed\n"
-        "  7. the operating system's library search path (PATH on Windows, LD_LIBRARY_PATH on Linux, "
+        "  6. the conda environment Python runs from: conda install -c conda-forge libblpapi\n"
+        "  7. Bloomberg Terminal (DAPI) - automatically detected if installed\n"
+        "  8. the operating system's library search path (PATH on Windows, LD_LIBRARY_PATH on Linux, "
         "DYLD_LIBRARY_PATH and DYLD_FALLBACK_LIBRARY_PATH on macOS)\n"
-        "  8. the operating system's own library search: the ldconfig and default library directories "
+        "  9. the operating system's own library search: the ldconfig and default library directories "
         "on Linux, /usr/local/lib and /usr/lib on macOS, the application and system directories on "
         "Windows\n"
-        "  9. the xbbg runtime cache: a Bloomberg runtime provisioned into XBBG_CACHE_DIR "
+        "  10. the xbbg runtime cache: a Bloomberg runtime provisioned into XBBG_CACHE_DIR "
         "(default: the per-user xbbg cache directory) is used last, after its hash is verified.\n"
         "     Provision it with `xbbg-sdk --source ...` (or `python -m xbbg.sdk` / "
         "`xbbg.provision_sdk(...)`), or set XBBG_SDK_SOURCE / `xbbg.set_sdk_source(...)` "
@@ -231,10 +257,10 @@ def get_sdk_info() -> dict:
     Each source entry contains:
         - name: ``"manual"`` (``set_sdk_path``), ``"sdk_lib_dir"`` (``BLPAPI_LIB_DIR``),
           ``"sdk_env"`` (``BLPAPI_ROOT``), ``"dev_sdk_root"`` (``XBBG_DEV_SDK_ROOT``),
-          ``"blpapi_python"``, ``"dapi"`` (Bloomberg Terminal), ``"search_path"`` (the operating
-          system's library search path), ``"system"`` (the operating system's own library search;
-          listed only when its runtime is the loaded one, since only loading finds it) or
-          ``"xbbg_cache"``
+          ``"blpapi_python"``, ``"conda"`` (the conda environment's library directory), ``"dapi"``
+          (Bloomberg Terminal), ``"search_path"`` (the operating system's library search path),
+          ``"system"`` (the operating system's own library search; listed only when its runtime is
+          the loaded one, since only loading finds it) or ``"xbbg_cache"``
         - version: version string if known
         - path: Path to the runtime library (for ``"xbbg_cache"``: the verified library; ``None``
           if none verified)
@@ -354,8 +380,8 @@ def set_sdk_path(path: str | Path) -> None:
     """Manually set the Bloomberg SDK path.
 
     This takes precedence over every other source (``BLPAPI_LIB_DIR``, ``BLPAPI_ROOT``,
-    ``XBBG_DEV_SDK_ROOT``, the blpapi Python package, Bloomberg Terminal, the library search
-    path and the xbbg cache). The path should point to a directory containing the Bloomberg SDK
+    ``XBBG_DEV_SDK_ROOT``, the blpapi Python package, the conda environment, Bloomberg Terminal,
+    the library search path and the xbbg cache). The path should point to a directory containing the Bloomberg SDK
     shared library. The runtime is loaded immediately, and the path is authoritative: when its
     library cannot be loaded, no other source is tried in its place.
 
