@@ -1385,11 +1385,7 @@ jobs:
             XBBG_REQUIRE_TEST_SUPPORT=1 python -m pytest tests/test_subscription_delivery_native.py tests/test_native_bridge.py tests/test_native_teardown.py tests/test_free_threading_stress.py tests/test_python_logging.py -q
           )
 
-      # xbbg-langgraph stays below 3.15 until its dependency chain publishes 3.15
-      # wheels: PyYAML (via langchain-core) and zstandard (via langsmith) have none
-      # on any platform, nor does orjson for Linux.
       - name: Install Python LangGraph adapter
-        if: matrix.python != '3.15'
         shell: bash
         # This run's wheel carries an untagged CI version below the adapter's
         # `xbbg>=1.6.0` floor. Without the override uv swaps it for the newest
@@ -1399,7 +1395,6 @@ jobs:
           uv pip install --system --override "${{ runner.temp }}/xbbg-override.txt" "./py-xbbg-langgraph[test]"
 
       - name: Test Python LangGraph adapter
-        if: matrix.python != '3.15'
         run: pytest py-xbbg-langgraph/tests -v
 
   # ════════════════════════════════════════════════════════════════════════════
@@ -1408,7 +1403,7 @@ jobs:
   # Installs only the optional dependencies xbbg supports on free-threaded Python
   # (pyarrow, pandas): polars and duckdb publish no free-threaded wheels, so their
   # tests skip. The LangGraph adapter is not installed either, because langsmith
-  # requires zstandard and orjson, which publish none. PYTHON_GIL stays unset so
+  # requires zstandard, which publishes none. PYTHON_GIL stays unset so
   # an import that re-enables the GIL fails the run instead of going unnoticed.
   test-freethreaded:
     name: Test free-threaded (Python ${{ matrix.python }}, ${{ matrix.os }})

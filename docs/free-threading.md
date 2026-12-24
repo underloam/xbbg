@@ -11,7 +11,7 @@ xbbg publishes wheels for free-threaded CPython ([PEP 703](https://peps.python.o
 | `pyarrow`, `pandas` | Supported; both publish free-threaded wheels |
 | `narwhals` | Supported (pure Python) |
 | `polars`, `duckdb` | Not supported: neither publishes free-threaded wheels on PyPI |
-| `xbbg-langgraph` | Not supported: its dependency `langsmith` requires `zstandard` and `orjson`, which publish no free-threaded wheels |
+| `xbbg-langgraph` | Not supported: its dependency `langsmith` requires `zstandard`, which publishes no free-threaded wheels |
 
 Install only the supported extras:
 

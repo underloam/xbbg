@@ -45,7 +45,7 @@ pip install langchain langchain-openai
 pip install "langgraph>=1.2,<2"
 ```
 
-Requires Python `3.11`–`3.14` (`>=3.11,<3.15`), `xbbg>=1.6.0,<2`, `langchain-core>=1.4.0,<2`, and `pydantic>=2.10,<3`. Live Bloomberg calls also require authorized Bloomberg access (Terminal/DAPI, B-PIPE, SAPI, or ZFP) and Bloomberg's SDK runtime library; constructing tools and inspecting their schemas does not start a session.
+Requires Python `3.11` or later (tested through `3.15`), `xbbg>=1.6.0,<2`, `langchain-core>=1.4.0,<2`, and `pydantic>=2.10,<3`. Live Bloomberg calls also require authorized Bloomberg access (Terminal/DAPI, B-PIPE, SAPI, or ZFP) and Bloomberg's SDK runtime library; constructing tools and inspecting their schemas does not start a session.
 
 ## Quickstart
 
