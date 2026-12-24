@@ -185,6 +185,7 @@ def test_load_runtime_passes_sdk_source_only_without_explicit_path(monkeypatch, 
     monkeypatch.setattr(_sdk, "_manual_sdk_path", None)
     monkeypatch.setattr(_sdk, "_sdk_source", "conda:conda-forge")
     monkeypatch.setattr(_sdk, "_blpapi_package_init", lambda: None)
+    monkeypatch.setattr(_sdk, "_conda_library_dir", lambda: None)
 
     core: Any = FakeCore()
     _sdk.load_runtime(core)
