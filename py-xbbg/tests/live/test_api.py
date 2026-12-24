@@ -20,16 +20,18 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-from dataclasses import dataclass
+from dataclasses import dataclass, field as dataclass_field
 from datetime import date, datetime, timedelta
+import io
 import logging
 import os
 import sys
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NoReturn
 
 import pytest
 
 from xbbg import _sync
+from xbbg.exceptions import BlpBPipeError, BlpError
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -37,7 +39,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 # Ensure UTF-8 output on Windows
-if sys.platform == "win32":
+if sys.platform == "win32" and isinstance(sys.stdout, io.TextIOWrapper):
     sys.stdout.reconfigure(encoding="utf-8")
 
 
@@ -52,7 +54,7 @@ class LiveTestConfig:
 
     # Liquid equities for testing
     equity_single: str = "IBM US Equity"
-    equity_multi: list[str] = None
+    equity_multi: list[str] = dataclass_field(default_factory=lambda: ["AAPL US Equity", "MSFT US Equity"])
 
     # Index for bulk data tests
     index_ticker: str = "INDU Index"
@@ -77,10 +79,9 @@ class LiveTestConfig:
     name_field: str = "NAME"
     volume_field: str = "VOLUME"
     portfolio_security: str | None = None
+    portfolio_field: str = "PORTFOLIO_MWEIGHT"
 
     def __post_init__(self):
-        if self.equity_multi is None:
-            self.equity_multi = ["AAPL US Equity", "MSFT US Equity"]
         self.portfolio_security = os.environ.get("XBBG_LIVE_PORTFOLIO_SECURITY")
 
 
@@ -253,6 +254,13 @@ def skip_if_screen_unavailable(exc: Exception, context: str) -> None:
     raise exc
 
 
+def skip_if_not_entitled(exc: BlpError, context: str) -> NoReturn:
+    """Skip a test whose data this Bloomberg account may not read; re-raise any other failure."""
+    if "NOT_ENTITLED" in str(exc):
+        pytest.skip(f"{context} not entitled for this Bloomberg account: {exc}")
+    raise exc
+
+
 def skip_if_backend_unusable(backend: str) -> None:
     """Skip optional backend tests when the package imports but cannot convert frames."""
     from xbbg.backend import check_backend
@@ -333,7 +341,7 @@ class TestBdp:
         expected_rows = len(CONFIG.equity_multi) * len(fields)
         assert len(df) == expected_rows
 
-        logger.info(f"  Got {len(df)} rows ({len(CONFIG.equity_multi)} tickers × {len(fields)} fields)")
+        logger.info(f"  Got {len(df)} rows ({len(CONFIG.equity_multi)} tickers x {len(fields)} fields)")
 
     def test_bdp_with_override(self):
         """BDP: with Bloomberg override."""
@@ -983,10 +991,10 @@ class TestBqr:
                 maxDataPoints=5,
                 backend="native",
             )
-            assert_bqr_quote_rows(table, CONFIG.bqr_quote_ticker)
-            logger.info(f"  BQR fixed-income broker rows: {table.num_rows}")
-        except RuntimeError as e:
-            pytest.skip(f"BQR Bloomberg request failed: {e}")
+        except BlpError as e:
+            skip_if_not_entitled(e, "BQR")
+        assert_bqr_quote_rows(table, CONFIG.bqr_quote_ticker)
+        logger.info(f"  BQR fixed-income broker rows: {table.num_rows}")
 
 
 # =============================================================================
@@ -1138,7 +1146,7 @@ class TestStreaming:
 
         async def collect_ticks():
             nonlocal ticks_received
-            async for tick in sub:
+            async for _tick in sub:
                 ticks_received += 1
                 if ticks_received >= 2:
                     break
@@ -1347,10 +1355,10 @@ class TestExtensions:
 
         try:
             df = ext.preferreds("BAC US Equity")
-            assert len(df) >= 1, "BAC should have preferred stocks"
-            logger.info(f"  Got {len(df)} preferred stocks")
-        except RuntimeError as e:
-            pytest.skip(f"Preferreds Bloomberg request failed: {e}")
+        except BlpError as e:
+            skip_if_not_entitled(e, "Preferreds")
+        assert len(df) >= 1, "BAC should have preferred stocks"
+        logger.info(f"  Got {len(df)} preferred stocks")
 
     def test_ext_corporate_bonds(self):
         """Ext: corporate bonds."""
@@ -1358,10 +1366,10 @@ class TestExtensions:
 
         try:
             df = ext.corporate_bonds("AAPL")
-            assert len(df) >= 1, "AAPL should have corporate bonds"
-            logger.info(f"  Got {len(df)} corporate bonds")
-        except RuntimeError as e:
-            pytest.skip(f"Corporate bonds Bloomberg request failed: {e}")
+        except BlpError as e:
+            skip_if_not_entitled(e, "Corporate bonds")
+        assert len(df) >= 1, "AAPL should have corporate bonds"
+        logger.info(f"  Got {len(df)} corporate bonds")
 
     def test_ext_bqr(self):
         """Ext: BQR returns bounded BID/ASK quote rows by default."""
@@ -1376,10 +1384,10 @@ class TestExtensions:
                 maxDataPoints=5,
                 backend="native",
             )
-            assert_bqr_quote_rows(table, CONFIG.bqr_quote_ticker)
-            logger.info(f"  Got {table.num_rows} BQR quote rows")
-        except RuntimeError as e:
-            pytest.skip(f"BQR Bloomberg request failed: {e}")
+        except BlpError as e:
+            skip_if_not_entitled(e, "BQR")
+        assert_bqr_quote_rows(table, CONFIG.bqr_quote_ticker)
+        logger.info(f"  Got {table.num_rows} BQR quote rows")
 
 
 class TestExtensionsAsync:
@@ -1481,10 +1489,10 @@ class TestExtensionsAsync:
 
         try:
             df = await ext.apreferreds("BAC US Equity")
-            assert len(df) >= 1, "BAC should have preferred stocks"
-            logger.info(f"  Async preferreds: {len(df)} results")
-        except RuntimeError as e:
-            pytest.skip(f"Preferreds Bloomberg request failed: {e}")
+        except BlpError as e:
+            skip_if_not_entitled(e, "Preferreds")
+        assert len(df) >= 1, "BAC should have preferred stocks"
+        logger.info(f"  Async preferreds: {len(df)} results")
 
     @pytest.mark.asyncio
     async def test_ext_acorporate_bonds(self):
@@ -1493,10 +1501,10 @@ class TestExtensionsAsync:
 
         try:
             df = await ext.acorporate_bonds("AAPL")
-            assert len(df) >= 1, "AAPL should have corporate bonds"
-            logger.info(f"  Async bonds: {len(df)} results")
-        except RuntimeError as e:
-            pytest.skip(f"Corporate bonds Bloomberg request failed: {e}")
+        except BlpError as e:
+            skip_if_not_entitled(e, "Corporate bonds")
+        assert len(df) >= 1, "AAPL should have corporate bonds"
+        logger.info(f"  Async bonds: {len(df)} results")
 
     @pytest.mark.asyncio
     async def test_ext_abqr(self):
@@ -1512,10 +1520,10 @@ class TestExtensionsAsync:
                 maxDataPoints=5,
                 backend="native",
             )
-            assert_bqr_quote_rows(table, CONFIG.bqr_quote_ticker)
-            logger.info(f"  Async BQR: {table.num_rows} quote rows")
-        except RuntimeError as e:
-            pytest.skip(f"BQR Bloomberg request failed: {e}")
+        except BlpError as e:
+            skip_if_not_entitled(e, "BQR")
+        assert_bqr_quote_rows(table, CONFIG.bqr_quote_ticker)
+        logger.info(f"  Async BQR: {table.num_rows} quote rows")
 
 
 # =============================================================================
@@ -1778,20 +1786,15 @@ class TestBport:
     """Tests for bport() - portfolio data."""
 
     def test_bport_basic(self):
-        """BPORT: basic portfolio request. May fail without portfolio access."""
+        """BPORT: basic portfolio request."""
         from xbbg import bport
 
         if not CONFIG.portfolio_security:
             pytest.skip("Set XBBG_LIVE_PORTFOLIO_SECURITY to run portfolio live tests")
 
-        try:
-            df = bport(CONFIG.portfolio_security)
-            assert len(df) >= 1, "Expected portfolio rows"
-            logger.info("  Got %s portfolio rows", len(df))
-        except (TypeError, ValueError) as e:
-            pytest.skip(f"Portfolio API signature issue: {e}")
-        except RuntimeError as e:
-            pytest.skip(f"Portfolio Bloomberg request failed: {e}")
+        df = bport(CONFIG.portfolio_security, CONFIG.portfolio_field)
+        assert len(df) >= 1, "Expected portfolio rows"
+        logger.info("  Got %s portfolio rows", len(df))
 
 
 class TestAbport:
@@ -1805,14 +1808,9 @@ class TestAbport:
         if not CONFIG.portfolio_security:
             pytest.skip("Set XBBG_LIVE_PORTFOLIO_SECURITY to run portfolio live tests")
 
-        try:
-            df = await abport(CONFIG.portfolio_security)
-            assert len(df) >= 1, "Expected async portfolio rows"
-            logger.info("  Async portfolio: %s rows", len(df))
-        except (TypeError, ValueError) as e:
-            pytest.skip(f"Portfolio API signature issue: {e}")
-        except RuntimeError as e:
-            pytest.skip(f"Portfolio Bloomberg request failed: {e}")
+        df = await abport(CONFIG.portfolio_security, CONFIG.portfolio_field)
+        assert len(df) >= 1, "Expected async portfolio rows"
+        logger.info("  Async portfolio: %s rows", len(df))
 
 
 class TestBcurves:
@@ -2163,7 +2161,7 @@ class TestDepth:
 
             async def collect():
                 nonlocal updates
-                async for update in sub:
+                async for _update in sub:
                     updates += 1
                     if updates >= 2:
                         break
@@ -2172,8 +2170,10 @@ class TestDepth:
             logger.info(f"  Got {updates} depth updates")
         except TimeoutError:
             pytest.skip("No depth data received (B-PIPE likely not available)")
-        except Exception as e:
+        except BlpBPipeError as e:
             pytest.skip(f"B-PIPE not available: {e}")
+        except Exception as e:
+            skip_if_subscription_unavailable(e, "DEPTH")
 
 
 class TestChains:
@@ -2190,7 +2190,7 @@ class TestChains:
 
             async def collect():
                 nonlocal updates
-                async for update in sub:
+                async for _update in sub:
                     updates += 1
                     if updates >= 2:
                         break
@@ -2199,8 +2199,10 @@ class TestChains:
             logger.info(f"  Got {updates} chain updates")
         except TimeoutError:
             pytest.skip("No chain data received (B-PIPE likely not available)")
-        except Exception as e:
+        except BlpBPipeError as e:
             pytest.skip(f"B-PIPE not available: {e}")
+        except Exception as e:
+            skip_if_subscription_unavailable(e, "CHAINS")
 
 
 class TestConfig:
@@ -2446,11 +2448,9 @@ class TestFieldCache:
         """FieldCache: get field info."""
         from xbbg import get_field_info
 
-        try:
-            info = await get_field_info(["PX_LAST"])
-            logger.info(f"  Field info: {info}")
-        except Exception as e:
-            pytest.skip(f"Field cache not populated: {e}")
+        info = await get_field_info(["PX_LAST"])
+        assert len(info) == 1
+        logger.info(f"  Field info: {info}")
 
     def test_clear_field_cache(self):
         """FieldCache: clear cache."""
@@ -2598,7 +2598,7 @@ def run_tests(test_names: list[str]) -> bool:
 
             if is_async_test:
                 # Run async tests in their own event loop
-                async def run_async():
+                async def run_async(test_func=test_func):
                     result = test_func()
                     if asyncio.iscoroutine(result):
                         await result

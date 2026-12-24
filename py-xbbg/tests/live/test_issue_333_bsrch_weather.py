@@ -16,13 +16,6 @@ WEATHER_PARAMS = {
 }
 
 
-def _skip_if_bloomberg_unavailable() -> None:
-    try:
-        blp.bdp("AAPL US Equity", "PX_LAST", backend=Backend.NATIVE)
-    except Exception as exc:  # pragma: no cover - depends on Bloomberg availability
-        pytest.skip(f"Bloomberg native backend unavailable in this environment: {exc}")
-
-
 def _skip_if_weather_bsrch_unavailable(exc: Exception) -> None:
     message = str(exc)
     unavailable_markers = (
@@ -38,7 +31,6 @@ def _skip_if_weather_bsrch_unavailable(exc: Exception) -> None:
 
 @pytest.mark.parametrize("style", ["kwargs", "overrides"])
 def test_bsrch_weather_excel_grid_response_returns_rows(style: str):
-    _skip_if_bloomberg_unavailable()
     try:
         if style == "kwargs":
             table = blp.bsrch("COMDTY:WEATHER", backend=Backend.NATIVE, **WEATHER_PARAMS)
