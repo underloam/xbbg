@@ -134,6 +134,7 @@ exclude = [
   "dist",
   "venv",
   ".venv",
+  # Generated: the type stubs and the version file.
   "**/*.pyi",
   "py-xbbg/src/xbbg/_version.py",
 ]
@@ -162,47 +163,26 @@ select = [
   "PIE",  # flake8-pie
   "PT",   # flake8-pytest-style
 ]
+# Each entry says why the rule is off. A rule that only tests break belongs in per-file-ignores.
 ignore = [
-  "E501",   # line too long (handled by formatter)
-  "D104",   # missing docstring in public package
-  "D102",   # missing docstring in public method
-  "D103",   # missing docstring in public function
-  "D105",   # missing docstring in magic method
-  "D107",   # missing docstring in __init__
-  "RET504", # unnecessary assign before return
-  "RET505", # unnecessary else after return
-  "SIM108", # use ternary instead of if-else (readability)
-  "RUF022", # unsorted __all__ (we organize by category)
-  "PERF203", # try-except in loop (intentional for date parsing)
-  "RUF012",  # mutable ClassVar annotations
-  "TC001",   # type-checking-only first-party imports
-  "TC002",   # type-checking-only third-party imports
-  "TC003",   # type-checking-only stdlib imports
-  "SIM105",  # contextlib.suppress suggestion (readability preference)
-  "C416",    # unnecessary comprehension (dict() vs comprehension is style)
-  "RUF002",  # ambiguous unicode in docstring (× is intentional)
-  "RUF005",  # collection literal concatenation (readability)
-  "PIE810",  # multiple startswith (readability)
-  "UP031",   # printf-style formatting (existing code style)
-  "PERF401", # manual list comprehension (readability in async contexts)
-  "PERF402", # manual list copy
-  "PERF403", # manual dict comprehension
-  "D417",    # missing arg description (too strict for now)
-  "PT011",   # pytest-raises-too-broad
-  "PT012",   # pytest-raises-with-multiple-statements
-  "PT017",   # pytest-assert-in-except
-  "PT018",   # pytest-composite-assertion
-  "UP042",   # (str, Enum) keeps Enum.__str__; StrEnum would change str()/format() output
+  "D103",   # mostly xbbg-langgraph's create_*_tool factories, documented by the tool description they set
+  "D107",   # the class docstring documents the constructor (Google style)
+  "E501",   # ruff format wraps code; what stays long is text, such as tool descriptions
+  "RUF022", # __all__ is grouped by topic
+  "SIM105", # try/except/pass says the same without an import or a context manager
+  "TC001",  # TC001-TC003: these modules are loaded anyway, so hiding the import
+  "TC002",  # behind TYPE_CHECKING saves nothing
+  "TC003",
+  "UP042",  # (str, Enum) keeps Enum.__str__; StrEnum would change str()/format() output
 ]
 
 [tool.ruff.lint.per-file-ignores]
+# Standalone scripts, not part of the package: they configure logging before importing what they
+# time, and discard results in timing loops.
 "py-xbbg/benchmarks/**" = ["E402", "D", "I001", "F841", "B007"]
-"defs/codegen/**" = ["D103"]
-"py-xbbg/src/xbbg/__init__.py" = ["F401", "E402"]
-"py-xbbg/src/xbbg/**/__init__.py" = ["F401"]
-"py-xbbg/tests/live/**" = ["D", "B007", "B905", "F841", "B023", "RUF001"]
-"py-xbbg/tests/**" = ["D", "PT"]
-"scripts/**" = ["D103"]
+# Test names say what they check, the older tests are unittest classes, and test doubles use plain
+# mutable class attributes.
+"py-xbbg/tests/**" = ["D", "PT", "RUF012"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["xbbg"]
@@ -252,7 +232,6 @@ allowed-unresolved-imports = [
 [tool.coverage.run]
 omit = [
   "py-xbbg/tests/*",
-  "*/__init__.py",
   "*/__pycache__/*",
   "*/.venv/*",
 ]
@@ -280,8 +259,11 @@ dev = [
 
 [tool.vulture]
 paths = ["py-xbbg/src/xbbg", "py-xbbg/tests", "py-xbbg/vulture_whitelist.py"]
+# Generated, with names for callers and other languages rather than for this package.
 exclude = ["*/_services_gen.py", "*.pyi"]
+# The lowest confidence vulture assigns: report everything.
 min_confidence = 60
+# pytest passes fixtures to tests by name.
 ignore_decorators = ["@pytest.fixture", "@pytest_asyncio.fixture"]
 
 [tool.importlinter]

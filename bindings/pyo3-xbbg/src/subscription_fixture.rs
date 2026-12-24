@@ -62,7 +62,10 @@ impl PySubscriptionFixture {
 
 #[pymethods]
 impl PySubscriptionFixture {
-    #[allow(clippy::too_many_arguments)]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "one argument per Python parameter"
+    )]
     #[pyo3(signature = (tickers, fields, flush_threshold=None, overflow_policy=None, stream_capacity=None, all_fields=false, aliases=None, on_delayed="warn", isolated=false, rows=true, on_field_error="warn", zero_as_null=None, session_wait_ms=None, delivery="deltas"))]
     fn subscribe<'py>(
         &self,
@@ -103,7 +106,10 @@ impl PySubscriptionFixture {
         )
     }
 
-    #[allow(clippy::too_many_arguments)]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "one argument per Python parameter"
+    )]
     #[pyo3(signature = (service, tickers, fields, options=None, flush_threshold=None, overflow_policy=None, stream_capacity=None, all_fields=false, aliases=None, on_delayed="warn", isolated=false, rows=true, on_field_error="warn", zero_as_null=None, session_wait_ms=None, delivery="deltas"))]
     fn subscribe_with_options<'py>(
         &self,
@@ -250,7 +256,10 @@ impl PyRequestFixture {
     /// validation, timeout, internal). Any of `service`, `operation`,
     /// `request_id` or `bloomberg_request_ids` adds request context. Gated
     /// requests wait for the next `release_requests()`.
-    #[allow(clippy::too_many_arguments)]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "one argument per Python parameter"
+    )]
     #[pyo3(signature = (rows=1, *, gated=false, error=None, message=None, service=None, operation=None, request_id=None, bloomberg_request_ids=None))]
     fn request<'py>(
         &self,

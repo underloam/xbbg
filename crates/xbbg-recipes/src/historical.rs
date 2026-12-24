@@ -648,7 +648,10 @@ fn build_dividend_yield_batch(rows: &[DividendYieldRow], key: &str) -> Result<Re
 /// * `year` - Fiscal year override; zero omits the override
 /// * `periods` - Number of periods; zero omits the override
 /// * `options` - Additional request options applied to both bulk requests
-#[allow(clippy::too_many_arguments)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "one argument per earnings option"
+)]
 pub async fn recipe_earning(
     engine: &Engine,
     tickers: Vec<String>,
@@ -677,7 +680,10 @@ pub async fn recipe_earning(
     shape_earning_output(&header_batch, data_batch, engine.key_column().as_str())
 }
 
-#[allow(clippy::too_many_arguments)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "one argument per earnings option"
+)]
 fn build_earning_requests(
     tickers: Vec<String>,
     by: Option<&str>,

@@ -498,6 +498,7 @@ function throwIfSubscriptionReadAborted(signal: AbortSignal | undefined): void {
 }
 
 class SubscriptionProjectionError extends Error {
+  // oxlint-disable-next-line unicorn/custom-error-definition -- internal wrapper, unwrapped through `original`.
   public constructor(public readonly original: unknown) {
     super('Subscription backend conversion failed', { cause: original });
   }
@@ -1241,6 +1242,7 @@ export class Subscription
     return { done: true, value: undefined };
   }
 
+  // oxlint-disable-next-line eslint/class-methods-use-this -- public API: callers write `ticks.field(name)`.
   public field(name: string): FieldHandle {
     return new FieldHandle(name);
   }

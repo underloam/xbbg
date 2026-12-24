@@ -54,23 +54,23 @@ class Backend(str, Enum):
 
     **Eager backends** (full API support):
 
-    - ``NATIVE`` – xbbg native Arrow carrier object
-    - ``PYARROW`` – Apache Arrow Python ``pyarrow.Table``
-    - ``NARWHALS`` – Backend-agnostic DataFrame API
-    - ``PANDAS`` – Most widely used DataFrame library
-    - ``POLARS`` – High-performance Rust-based DataFrames
-    - ``CUDF`` – GPU-accelerated DataFrames (NVIDIA RAPIDS)
-    - ``MODIN`` – Distributed pandas-like DataFrames
+    - ``NATIVE``: xbbg native Arrow carrier object
+    - ``PYARROW``: Apache Arrow Python ``pyarrow.Table``
+    - ``NARWHALS``: Backend-agnostic DataFrame API
+    - ``PANDAS``: Most widely used DataFrame library
+    - ``POLARS``: High-performance Rust-based DataFrames
+    - ``CUDF``: GPU-accelerated DataFrames (NVIDIA RAPIDS)
+    - ``MODIN``: Distributed pandas-like DataFrames
 
     **Lazy backends** (deferred execution):
 
-    - ``NARWHALS_LAZY`` – Narwhals with lazy evaluation
-    - ``POLARS_LAZY`` – Polars LazyFrame for query optimisation
-    - ``DUCKDB`` – Embedded analytical SQL database
-    - ``DASK`` – Parallel computing with task scheduling
-    - ``IBIS`` – Portable DataFrame expressions (SQL backends)
-    - ``PYSPARK`` – Apache Spark distributed DataFrames
-    - ``SQLFRAME`` – SQL-based DataFrame abstraction
+    - ``NARWHALS_LAZY``: Narwhals with lazy evaluation
+    - ``POLARS_LAZY``: Polars LazyFrame for query optimisation
+    - ``DUCKDB``: Embedded analytical SQL database
+    - ``DASK``: Parallel computing with task scheduling
+    - ``IBIS``: Portable DataFrame expressions (SQL backends)
+    - ``PYSPARK``: Apache Spark distributed DataFrames
+    - ``SQLFRAME``: SQL-based DataFrame abstraction
     """
 
     # Eager backends (full API support)

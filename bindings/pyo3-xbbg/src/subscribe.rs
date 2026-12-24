@@ -193,7 +193,10 @@ pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
 }
 
 #[cfg(test)]
-#[allow(clippy::disallowed_methods)]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "tests attach to the interpreter themselves; the ban keeps native threads from waiting for it"
+)]
 mod tests {
     use xbbg_async::{DelayedPolicy, FieldErrorPolicy, OverflowPolicy, SubscriptionDeliveryMode};
 

@@ -64,7 +64,10 @@ fn wait_service(sess: &Session) {
     }
 }
 
-#[allow(clippy::result_large_err)]
+#[expect(
+    clippy::result_large_err,
+    reason = "BlpError is large by design; see src/lib.rs"
+)]
 fn main() -> xbbg_core::Result<()> {
     xbbg_core::load(
         xbbg_sdk::locate::locate(&xbbg_sdk::locate::LocateRequest::default())

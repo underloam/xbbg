@@ -57,6 +57,11 @@ CI runs this automatically as the **ABI Compat** job.
 
 ## Code Style
 
+Wherever you switch a check off (a lint rule, a skipped test, a version cap, an ignored advisory),
+say why next to it, keep it as narrow as the tool allows, and delete it once the reason is gone. In
+Rust, use `#[expect(lint, reason = "...")]`, which warns when nothing needs it any more; clippy
+rejects a suppressed lint without a reason.
+
 ### Python
 - We use [ruff](https://github.com/astral-sh/ruff) for linting and formatting
 - Run `pixi run -e lint lint` and `pixi run -e lint fmt-check` before committing.

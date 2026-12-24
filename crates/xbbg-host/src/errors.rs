@@ -706,7 +706,6 @@ mod tests {
 
     #[derive(Debug, Deserialize)]
     #[serde(rename_all = "camelCase", deny_unknown_fields)]
-    #[allow(dead_code)]
     struct Args {
         ticker: String,
         max_rows: Option<u32>,

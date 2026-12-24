@@ -1291,6 +1291,8 @@ async def avwap(
         raw: If True, yield raw Arrow RecordBatches for max performance.
         all_fields: If True, expose the full top-level VWAP payload.
         backend: DataFrame backend for batch conversion (ignored if raw=True).
+        delivery: ``"deltas"`` (default) or conflated ``"state"``. State is read
+            through ``sub.deliveries()`` and includes each row's ``valid`` flag.
 
     Returns:
         Subscription handle for iteration and control.
@@ -1362,6 +1364,8 @@ async def amktbar(
         raw: If True, return raw xbbg ArrowRecordBatch (default: False).
         all_fields: If True, expose the full top-level market-bar payload.
         backend: DataFrame backend to return. If None, uses global default.
+        delivery: ``"deltas"`` (default) or conflated ``"state"``. State is read
+            through ``sub.deliveries()`` and includes each row's ``valid`` flag.
 
     Returns:
         Subscription object for async iteration.
@@ -1431,6 +1435,8 @@ async def adepth(
         raw: If True, return raw xbbg ArrowRecordBatch (default: False).
         all_fields: If True, expose all top-level scalar Bloomberg subscription fields
         backend: DataFrame backend to return. If None, uses global default.
+        delivery: ``"deltas"`` (default) or conflated ``"state"``. State is read
+            through ``sub.deliveries()`` and includes each row's ``valid`` flag.
 
     Returns:
         Subscription object for async iteration.
@@ -1504,6 +1510,8 @@ async def achains(
         raw: If True, return raw xbbg ArrowRecordBatch (default: False).
         all_fields: If True, expose all top-level scalar Bloomberg subscription fields
         backend: DataFrame backend to return. If None, uses global default.
+        delivery: ``"deltas"`` (default) or conflated ``"state"``. State is read
+            through ``sub.deliveries()`` and includes each row's ``valid`` flag.
 
     Returns:
         Subscription object for async iteration.

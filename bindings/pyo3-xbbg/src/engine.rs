@@ -486,7 +486,10 @@ impl PyEngine {
     ///     print(batch)
     /// await sub.unsubscribe()
     /// ```
-    #[allow(clippy::too_many_arguments)]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "one argument per Python parameter"
+    )]
     #[pyo3(signature = (tickers, fields, flush_threshold=None, overflow_policy=None, stream_capacity=None, all_fields=false, aliases=None, on_delayed="warn", isolated=false, rows=true, on_field_error="warn", zero_as_null=None, session_wait_ms=None, delivery="deltas"))]
     fn subscribe<'py>(
         &self,
@@ -587,7 +590,10 @@ impl PyEngine {
     ///     print(batch)
     /// ```
     #[pyo3(signature = (service, tickers, fields, options=None, flush_threshold=None, overflow_policy=None, stream_capacity=None, all_fields=false, aliases=None, on_delayed="warn", isolated=false, rows=true, on_field_error="warn", zero_as_null=None, session_wait_ms=None, delivery="deltas"))]
-    #[allow(clippy::too_many_arguments)]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "one argument per Python parameter"
+    )]
     fn subscribe_with_options<'py>(
         &self,
         py: Python<'py>,
@@ -736,7 +742,10 @@ impl PyEngine {
 
 impl PyEngine {
     /// Shared helper: release GIL and start Engine on a blocking thread.
-    #[allow(clippy::result_large_err)]
+    #[expect(
+        clippy::result_large_err,
+        reason = "the closure returns BlpAsyncError, large by design (see xbbg-async's lib.rs)"
+    )]
     fn start_engine(py: Python<'_>, config: EngineConfig) -> PyResult<Self> {
         // Release GIL during blocking Engine::start().
         // Engine::start() creates Bloomberg sessions and waits for them to connect,

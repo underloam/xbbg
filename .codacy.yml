@@ -1,3 +1,4 @@
 ---
+# Codacy reviews the shipped code; CI lints the tests with their own rules.
 exclude_paths:
   - "**/tests/**"

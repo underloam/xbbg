@@ -124,6 +124,17 @@ async def asubscribe_etf_inav(
     tickers, not source ETFs.
 
     Args:
+        etfs: Source ETF or ETFs, such as ``"SPY US Equity"``.
+        fields: Fields to subscribe to (default ``"LAST_PRICE"``).
+        raw: If True, yield raw ArrowRecordBatch wrappers for max performance.
+        all_fields: If True, expose all top-level scalar Bloomberg fields.
+        backend: Explicit backend for batch conversion. Ignored if ``raw=True``.
+        options: List of Bloomberg subscription options.
+        conflate: If True, request Bloomberg conflated market data.
+        tick_mode: If True, yield native dict ticks without building Arrow.
+        flush_threshold: Maximum number of already-queued updates combined into
+            one batch.
+        stream_capacity: Backpressure capacity of the native subscription stream.
         overflow_policy: ``"drop_newest"`` (default), ``"block"``, or gap-aware
             ``"drop_oldest"``. Consume the latter through ``sub.deliveries()``.
         delivery: ``"deltas"`` (default) or conflated ``"state"``. State is read

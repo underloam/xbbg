@@ -64,6 +64,7 @@ filterwarnings = [
 extend = "../pyproject.toml"
 
 [tool.ruff.lint.per-file-ignores]
+# As in the core package: test names say what they check, and PT is mostly layout preference.
 "tests/**" = ["D", "PT"]
 
 [tool.ruff.lint.isort]
@@ -71,6 +72,7 @@ known-first-party = ["xbbg", "xbbg_langgraph"]
 
 [tool.vulture]
 paths = ["src/xbbg_langgraph", "tests", "vulture_whitelist.py"]
+# The lowest confidence vulture assigns: report everything.
 min_confidence = 60
 # Pydantic invokes these registrations; their arguments and bodies remain checked.
 ignore_decorators = ["@field_validator", "@model_validator", "@model_serializer"]

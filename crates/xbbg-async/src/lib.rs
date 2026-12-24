@@ -1,5 +1,7 @@
-// Allow large error types - BlpError contains rich context for debugging
-#![allow(clippy::result_large_err)]
+#![expect(
+    clippy::result_large_err,
+    reason = "BlpError carries request context for debugging, and boxing it would change the public API"
+)]
 
 mod cache_io;
 pub mod config;

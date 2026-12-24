@@ -363,6 +363,7 @@ function requiredTypedView<T extends ArrayBufferView>(
   const buffer = requireBuffer(column, 'data', byteLength);
   assertBufferByteLength(column, 'data', buffer, column.length, ctor.BYTES_PER_ELEMENT);
   retainedBuffers.push(buffer);
+  // oxlint-disable-next-line eslint/new-cap -- the constructor is a parameter, named like one.
   return new ctor(buffer.buffer, buffer.byteOffset, column.length);
 }
 

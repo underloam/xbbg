@@ -14,6 +14,7 @@
     "exactOptionalPropertyTypes": false,
     "esModuleInterop": true,
     "forceConsistentCasingInFileNames": true,
+    // Some dependencies ship declaration files with errors of their own.
     "skipLibCheck": true,
     "resolveJsonModule": true,
     "declaration": true,

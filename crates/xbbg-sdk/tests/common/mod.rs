@@ -1,7 +1,11 @@
 //! Test fixtures built at run time: wheels with RECORD, conda packages with paths.json, conda
 //! channels, and a tiny HTTP/1.1 server for PEP 503/691 indexes.
 
-#![allow(dead_code, unreachable_pub)]
+#![allow(
+    dead_code,
+    unreachable_pub,
+    reason = "each test binary compiles this module and uses only some of it"
+)]
 
 use std::collections::HashMap;
 use std::fs;

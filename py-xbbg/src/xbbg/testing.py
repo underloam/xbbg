@@ -180,6 +180,7 @@ class MockResponse:
     metadata: dict[str, Any] = field(default_factory=dict)
 
     def matches(self, params_dict: Mapping[str, Any]) -> bool:
+        """Return whether this response answers a request with these parameters."""
         if params_dict.get("service") != self.service:
             return False
 
@@ -402,6 +403,8 @@ class mock_engine:
         return context.frame
 
     def __enter__(self):
+        """Start answering requests from the canned responses."""
+
         async def middleware(context: blp.RequestContext, call_next):
             return await self._handle(context, call_next)
 
@@ -411,6 +414,7 @@ class mock_engine:
         return self
 
     def __exit__(self, _exc_type, _exc, _tb) -> None:
+        """Stop answering requests; nested uses unwind one at a time."""
         if self._middlewares:
             middleware = self._middlewares.pop()
             try:

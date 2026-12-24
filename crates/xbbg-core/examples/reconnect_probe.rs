@@ -63,7 +63,10 @@ fn ts(start: Instant) -> String {
     format!("{:>7.3}s", start.elapsed().as_secs_f64())
 }
 
-#[allow(clippy::result_large_err)]
+#[expect(
+    clippy::result_large_err,
+    reason = "BlpError is large by design; see src/lib.rs"
+)]
 fn main() -> xbbg_core::Result<()> {
     xbbg_core::load(
         xbbg_sdk::locate::locate(&xbbg_sdk::locate::LocateRequest::default())
@@ -310,7 +313,10 @@ fn main() -> xbbg_core::Result<()> {
     finalize(sess, start, data_count, seen_down, seen_up_after_down)
 }
 
-#[allow(clippy::result_large_err)]
+#[expect(
+    clippy::result_large_err,
+    reason = "BlpError is large by design; see src/lib.rs"
+)]
 fn finalize(
     sess: Session,
     start: Instant,

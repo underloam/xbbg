@@ -554,7 +554,10 @@ impl PySubscription {
 
     /// Get the materialized latest values as an xbbg ArrowRecordBatch.
     /// Closed or terminated subscriptions raise instead of returning an empty batch.
-    #[allow(clippy::result_large_err)]
+    #[expect(
+        clippy::result_large_err,
+        reason = "the closure returns BlpAsyncError, large by design (see xbbg-async's lib.rs)"
+    )]
     pub(crate) fn latest(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
         let batch = py
             .detach(|| {

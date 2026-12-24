@@ -64,7 +64,7 @@ use crate::utils::{TextValues, apply_request_options};
 ///     RequestParams::default(),
 /// ).await?;
 /// ```
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "one argument per YAS option")]
 pub async fn recipe_yas(
     engine: &Engine,
     tickers: Vec<String>,
@@ -83,7 +83,7 @@ pub async fn recipe_yas(
     engine.request(params).await.map_err(Into::into)
 }
 
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "one argument per YAS option")]
 fn yas_request(
     tickers: Vec<String>,
     fields: Vec<String>,

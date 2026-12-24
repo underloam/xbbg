@@ -216,7 +216,6 @@ pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
 }
 
 #[cfg(test)]
-#[allow(clippy::disallowed_methods)]
 mod tests {
     use super::*;
 
@@ -231,6 +230,10 @@ mod tests {
 
     #[cfg(feature = "test-support")]
     #[test]
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "tests attach to the interpreter themselves; the ban keeps native threads from waiting for it"
+    )]
     fn probe_rejects_unknown_levels() {
         Python::initialize();
         Python::attach(|py| {

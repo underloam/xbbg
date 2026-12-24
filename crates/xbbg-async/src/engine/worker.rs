@@ -140,7 +140,10 @@ fn apply_excel_grid_request_parameters(
 }
 
 /// Unified request state combining all request types.
-#[allow(clippy::large_enum_variant)]
+#[expect(
+    clippy::large_enum_variant,
+    reason = "one per request slot, written once; boxing would allocate on every request"
+)]
 pub enum UnifiedRequestState {
     // Bulk request types (from Lane B)
     RefData(RefDataState),

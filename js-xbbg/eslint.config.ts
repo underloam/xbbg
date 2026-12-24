@@ -123,6 +123,7 @@ export default [
       'no-console': ['warn', { allow: ['warn', 'error'] }],
       eqeqeq: ['error', 'always', { null: 'ignore' }],
       'no-eval': 'error',
+      // The type-aware rule below each one replaces it.
       'no-implied-eval': 'off',
       '@typescript-eslint/no-implied-eval': 'error',
       'no-throw-literal': 'off',
@@ -136,9 +137,6 @@ export default [
 
       // ── Node plugin overrides ─────────────────────────────────────────
       'n/no-missing-import': 'off', // TypeScript resolver handles this.
-      'n/no-unpublished-import': 'off', // Tsup bundles; unpublished deps are fine.
-      'n/no-extraneous-import': 'off', // Dev-only; covered by `npm ls`.
-      'n/no-process-exit': 'off', // Used in scripts and smoke tests.
     },
   },
 
@@ -154,11 +152,10 @@ export default [
   {
     files: ['test/**/*.ts'],
     rules: {
-      '@typescript-eslint/explicit-function-return-type': 'off',
-      '@typescript-eslint/explicit-module-boundary-types': 'off',
+      // Tests pass partial fakes and deliberately wrong values, and print progress.
+      // Async and empty functions are there to match an interface.
       '@typescript-eslint/no-empty-function': 'off',
       '@typescript-eslint/no-explicit-any': 'off',
-      '@typescript-eslint/no-floating-promises': 'off',
       '@typescript-eslint/no-non-null-assertion': 'off',
       '@typescript-eslint/no-unnecessary-condition': 'off',
       '@typescript-eslint/no-unsafe-argument': 'off',
@@ -166,13 +163,10 @@ export default [
       '@typescript-eslint/no-unsafe-call': 'off',
       '@typescript-eslint/no-unsafe-member-access': 'off',
       '@typescript-eslint/no-unsafe-return': 'off',
-      '@typescript-eslint/prefer-nullish-coalescing': 'off',
       '@typescript-eslint/prefer-promise-reject-errors': 'off',
-      '@typescript-eslint/promise-function-async': 'off',
       '@typescript-eslint/require-await': 'off',
       '@typescript-eslint/return-await': 'off',
       '@typescript-eslint/strict-boolean-expressions': 'off',
-      '@typescript-eslint/use-unknown-in-catch-callback-variable': 'off',
       'no-console': 'off',
     },
   },

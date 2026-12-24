@@ -1806,7 +1806,10 @@ impl SubscriptionCommandHandle {
         })
     }
 
-    #[allow(clippy::too_many_arguments)]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "the fields of the SubscriptionRegistrationRequest it builds"
+    )]
     pub(super) async fn subscribe(
         &self,
         service: String,

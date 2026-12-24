@@ -980,9 +980,9 @@ async fn test_security_error_and_field_exception_metadata() {
     #[derive(serde::Deserialize, Debug)]
     struct SecErr {
         category: String,
-        #[allow(dead_code)]
+        #[expect(dead_code, reason = "deserializing fails when the payload lacks it")]
         code: i32,
-        #[allow(dead_code)]
+        #[expect(dead_code, reason = "deserializing fails when the payload lacks it")]
         subcategory: String,
         message: String,
     }

@@ -3,7 +3,14 @@
 //! Runs tiny live Bloomberg probes plus large synthetic workloads in one report.
 //! Live probes intentionally keep Bloomberg data usage low; synthetic workloads
 //! provide scale without additional Bloomberg requests.
-#![allow(clippy::result_large_err, clippy::too_many_arguments)]
+#![expect(
+    clippy::result_large_err,
+    reason = "BlpError is large by design; see xbbg-core's lib.rs"
+)]
+#![expect(
+    clippy::too_many_arguments,
+    reason = "report rows take one argument per measured column"
+)]
 
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};

@@ -13,7 +13,10 @@
 //! the path (the search order) is the caller's job; [`load_system`] instead lets the operating
 //! system find the library by its file name, which is where it looked when the runtime was linked.
 
-#![allow(clippy::result_large_err)]
+#![expect(
+    clippy::result_large_err,
+    reason = "BlpError carries request context for debugging, and boxing it would change the public API"
+)]
 
 // The BLPAPI function table in src/loader.rs comes from `blpapi_sys`, so a build
 // without `live` has no `blpapi_sys` dependency to resolve it against. This guard

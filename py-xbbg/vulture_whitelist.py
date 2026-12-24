@@ -16,10 +16,7 @@ _ = (
     _dynamic.__dir__,
     _dynamic.get_available_backends,
     _dynamic.print_backend_status,
-    _dynamic.clear_sdk_path,
     _dynamic.generate_stubs,
-    _dynamic.generate_ta_stubs,
-    _dynamic.Tick,
     _dynamic.clear_cache,
 )
 
@@ -51,8 +48,6 @@ _ = (
     _dynamic.language,
     _dynamic.max_results,
     _dynamic.portfolio,
-    _dynamic.country,
-    _dynamic.currency,
     _dynamic.curve_type,
     _dynamic.subtype,
     _dynamic.curveid,
@@ -78,15 +73,10 @@ _ = (
     _dynamic.EUROPEAN,
     _dynamic.EXACT,
     _dynamic.CLOSEST,
-    _dynamic.DELTA_1M_2M,
-    _dynamic.MONEYNESS_60D,
-    _dynamic.MONEYNESS_3M,
-    _dynamic.MONEYNESS_6M,
-    _dynamic.MONEYNESS_12M,
 )
 
 # Public dataclass fields consumed by callers and request middleware.
-_ = (_dynamic.field_id, _dynamic.arrow_type, _dynamic.started_at, _dynamic.power)
+_ = (_dynamic.field_id, _dynamic.started_at, _dynamic.power)
 
 # pytest discovers hooks, markers, and fixture injection by name.
 _ = (
@@ -115,5 +105,5 @@ _ = (
     _dynamic.dir_property,
 )
 
-# Dataframe metadata is inspected with getattr; synthetic modules use __path__.
-_ = (_dynamic.eid_data, _dynamic.security_errors, _dynamic.field_exceptions, _dynamic.delayed, _dynamic.__path__)
+# The import system reads __path__ on the synthetic modules tests create.
+_ = _dynamic.__path__

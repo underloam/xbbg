@@ -60,7 +60,6 @@ def print_sub_state(sub) -> None:
 
 def print_batch(batch, idx: int) -> None:
     topic = batch.column("topic")[0].as_py()
-    ts = batch.column("timestamp")[0].as_py()
 
     vals = []
     for field in batch.schema:

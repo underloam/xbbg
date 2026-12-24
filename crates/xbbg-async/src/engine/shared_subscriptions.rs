@@ -763,7 +763,10 @@ impl Feed {
         }
     }
 
-    #[allow(clippy::too_many_arguments)]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "one status update, already split per feed by the caller"
+    )]
     fn collect_status(
         &self,
         upstream: &SubscriptionStatusState,

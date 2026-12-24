@@ -641,13 +641,15 @@ mod tests {
 
     /// Serializes tests that use the process-global bridge and level; resets
     /// both on entry and exit.
-    struct Guard(#[allow(dead_code)] MutexGuard<'static, ()>);
+    struct Guard {
+        _lock: MutexGuard<'static, ()>,
+    }
 
     impl Guard {
         fn new() -> Self {
-            let guard = TEST_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+            let lock = TEST_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
             reset();
-            Guard(guard)
+            Guard { _lock: lock }
         }
     }
 

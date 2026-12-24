@@ -163,7 +163,7 @@ async def test_bdp(engine):
     values = result["value"].to_pylist()
 
     current_ticker = None
-    for t, f, v in zip(tickers, fields, values):
+    for t, f, v in zip(tickers, fields, values, strict=True):
         if t != current_ticker:
             logger.debug(f"\n  {t}:")
             current_ticker = t
@@ -203,11 +203,11 @@ async def test_bdh(engine):
     fields = result["field"].to_pylist()
     values = result["value"].to_pylist()
 
-    volumes_by_date = {d: v for d, f, v in zip(dates, fields, values) if f == "VOLUME"}
+    volumes_by_date = {d: v for d, f, v in zip(dates, fields, values, strict=True) if f == "VOLUME"}
 
     logger.info("  Date        | PX_LAST  | Volume")
     logger.info("  " + "-" * 35)
-    for d, f, p in zip(dates, fields, values):
+    for d, f, p in zip(dates, fields, values, strict=True):
         if f != "PX_LAST":
             continue
         volume = volumes_by_date.get(d)
@@ -246,7 +246,7 @@ async def test_bdh_multi(engine):
     values = result["value"].to_pylist()
 
     current_ticker = None
-    for t, d, f, p in zip(tickers, dates, fields, values):
+    for t, d, f, p in zip(tickers, dates, fields, values, strict=True):
         if f != "PX_LAST":
             continue
         if t != current_ticker:
@@ -278,7 +278,7 @@ async def test_bds(engine):
 
     if result.num_rows > 0:
         logger.info("\n  Top 5 holders:")
-        for i, col in enumerate(result.schema.names[:5]):
+        for col in result.schema.names[:5]:
             values = result[col].to_pylist()[:5]
             logger.debug(f"    {col}: {values}")
 
@@ -319,7 +319,8 @@ async def test_bdib(engine):
         opens = result["open"].to_pylist()[:5] if "open" in result.schema.names else []
         closes = result["close"].to_pylist()[:5] if "close" in result.schema.names else []
 
-        for t, o, c in zip(times, opens, closes):
+        # A missing column leaves its list empty.
+        for t, o, c in zip(times, opens, closes, strict=False):
             logger.debug(f"    {t}: open={o:.2f}, close={c:.2f}")
 
     logger.debug("")

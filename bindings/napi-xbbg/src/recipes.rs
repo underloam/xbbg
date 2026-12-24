@@ -48,7 +48,10 @@ impl JsEngine {
     }
 
     #[napi]
-    #[allow(clippy::too_many_arguments)]
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "one argument per JavaScript parameter; not `expect`, because Rust 1.98 does not check functions under #[napi]"
+    )]
     pub async fn recipe_yas(
         &self,
         tickers: Vec<String>,
@@ -311,7 +314,10 @@ impl JsEngine {
     }
 
     #[napi]
-    #[allow(clippy::too_many_arguments)]
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "one argument per JavaScript parameter; not `expect`, because Rust 1.98 does not check functions under #[napi]"
+    )]
     pub async fn recipe_vol_surface(
         &self,
         tickers: Vec<String>,

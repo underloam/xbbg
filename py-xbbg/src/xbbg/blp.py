@@ -770,6 +770,7 @@ async def arequest(
         output_tz: For intraday responses, relabel the ``time`` column to this zone
             (same instants; handled in the Rust engine).
         event_type: Event type for intraday bars (TRADE, BID, ASK, etc.).
+        event_types: Event types for intraday ticks (TRADE, BID, ASK, etc.).
         interval: Bar interval in minutes for intraday bars.
         options: Additional Bloomberg options as dict or list of (key, value) tuples.
         field_types: Manual type overrides for fields (for future type resolution).

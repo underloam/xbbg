@@ -114,7 +114,10 @@ fn ext_infer_timezone(country_iso: &str) -> Option<String> {
     am=None,
     pm=None
 ))]
-#[allow(clippy::too_many_arguments)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "one argument per Python parameter"
+)]
 fn ext_set_exchange_override(
     ticker: &str,
     timezone: Option<&str>,

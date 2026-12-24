@@ -1,6 +1,6 @@
 //! The provenance helper every binding's `build.rs` includes.
 
-#[allow(dead_code)] // `emit` runs only inside build scripts.
+#[expect(dead_code, reason = "`emit` runs only inside build scripts")]
 #[path = "../../../scripts/rust_build_provenance.rs"]
 mod build_provenance;
 

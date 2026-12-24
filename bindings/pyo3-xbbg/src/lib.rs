@@ -261,7 +261,10 @@ fn enable_sdk_logging(level: &str) -> PyResult<()> {
 define_stub_info_gatherer!(stub_info);
 
 #[cfg(test)]
-#[allow(clippy::disallowed_methods)]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "tests attach to the interpreter themselves; the ban keeps native threads from waiting for it"
+)]
 mod tests {
     use super::*;
     use pyo3::exceptions::PyRuntimeError;

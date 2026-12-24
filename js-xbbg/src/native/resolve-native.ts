@@ -38,6 +38,7 @@ export type NativeResolverOptions =
 
 function exists(target: string): boolean {
   try {
+    // oxlint-disable-next-line node/no-sync -- the addon is found while the module loads, which cannot wait.
     fs.accessSync(target);
     return true;
   } catch {

@@ -6,6 +6,9 @@
     "vitest": true
   },
   "plugins": ["oxc", "typescript", "unicorn", "import", "node", "promise", "vitest", "jsdoc"],
+  // Every category is on, including "restriction" and "nursery", whose rules ban ordinary language
+  // features and contradict each other. Each rule that is off stands under its reason. One that only
+  // tests, scripts, benchmarks or a single file break is off for those files alone, in "overrides".
   "categories": {
     "correctness": "error",
     "suspicious": "error",
@@ -23,109 +26,10 @@
   },
   "ignorePatterns": ["dist/**", "node_modules/**", "packages/*/napi_xbbg.node"],
   "rules": {
-    "eslint/func-style": "off",
-    "eslint/id-length": "off",
-    "eslint/max-lines": "off",
-    "eslint/max-lines-per-function": "off",
-    "eslint/max-params": "off",
-    "eslint/max-statements": "off",
-    "eslint/no-await-in-loop": "off",
-    "eslint/class-methods-use-this": "off",
-    "eslint/complexity": "off",
-    "eslint/curly": "off",
-    "eslint/default-case": "off",
-    "eslint/init-declarations": "off",
-    "eslint/max-classes-per-file": "off",
-    "eslint/new-cap": "off",
-    "eslint/no-console": "off",
-    "eslint/no-magic-numbers": "off",
-    "eslint/no-ternary": "off",
-    "eslint/no-undefined": "off",
-    "eslint/no-continue": "off",
-    "eslint/no-duplicate-imports": "off",
-    "eslint/no-empty-function": "off",
-    "eslint/no-inline-comments": "off",
-    "eslint/no-negated-condition": "off",
-    "eslint/no-nested-ternary": "off",
-    "eslint/no-throw-literal": "off",
-    "eslint/no-use-before-define": "off",
-    "eslint/no-useless-assignment": "off",
-    "eslint/no-void": "off",
-    "eslint/no-template-curly-in-string": "off",
-    "eslint/no-undef": "off",
-    "eslint/no-unused-expressions": "off",
-    "eslint/preserve-caught-error": "off",
-    "eslint/prefer-destructuring": "off",
-    "eslint/require-await": "off",
-    "eslint/sort-keys": "off",
-    "eslint/sort-imports": "off",
     // One declarator per statement is the convention here; the default "always" merges unrelated declarations.
     "eslint/one-var": ["error", "never"],
-    "eslint-plugin-import/no-anonymous-default-export": "off",
-    "eslint-plugin-import/no-default-export": "off",
-    "eslint-plugin-import/no-namespace": "off",
-    "eslint-plugin-import/prefer-default-export": "off",
-    "eslint-plugin-import/exports-last": "off",
-    "eslint-plugin-import/group-exports": "off",
-    "eslint-plugin-import/no-commonjs": "off",
-    "eslint-plugin-import/no-named-export": "off",
-    "eslint-plugin-import/no-nodejs-modules": "off",
-    "eslint-plugin-import/no-relative-parent-imports": "off",
-    "eslint-plugin-import/unambiguous": "off",
-    "eslint-plugin-jest/expect-expect": "off",
-    "eslint-plugin-jest/max-expects": "off",
-    "eslint-plugin-jest/no-conditional-in-test": "off",
-    "eslint-plugin-jest/no-done-callback": "off",
-    "eslint-plugin-jest/prefer-ending-with-an-expect": "off",
-    "eslint-plugin-jest/prefer-expect-assertions": "off",
-    "eslint-plugin-jest/require-hook": "off",
-    "eslint-plugin-jest/no-hooks": "off",
-    "eslint-plugin-jest/prefer-importing-jest-globals": "off",
-    "eslint-plugin-jest/valid-title": "off",
-    "eslint-plugin-jsdoc/require-param": "off",
-    "eslint-plugin-jsdoc/require-returns": "off",
-    "eslint-plugin-node/global-require": "off",
-    "eslint-plugin-node/no-process-env": "off",
-    "eslint-plugin-promise/avoid-new": "off",
-    "eslint-plugin-promise/prefer-await-to-callbacks": "off",
-    "eslint-plugin-promise/prefer-await-to-then": "off",
-    "unicorn/no-negated-condition": "off",
-    "eslint-plugin-unicorn/catch-error-name": "off",
-    "eslint-plugin-unicorn/custom-error-definition": "off",
-    "eslint-plugin-unicorn/filename-case": "off",
-    "eslint-plugin-unicorn/no-array-callback-reference": "off",
-    "eslint-plugin-unicorn/no-await-expression-member": "off",
-    "eslint-plugin-unicorn/no-immediate-mutation": "off",
-    "eslint-plugin-unicorn/no-nested-ternary": "off",
-    "eslint-plugin-unicorn/no-process-exit": "off",
-    "eslint-plugin-unicorn/no-null": "off",
-    "eslint-plugin-unicorn/no-useless-undefined": "off",
-    "eslint-plugin-unicorn/no-zero-fractions": "off",
-    "eslint-plugin-unicorn/number-literal-case": "off",
-    "eslint-plugin-unicorn/prefer-native-coercion-functions": "off",
-    "eslint-plugin-unicorn/numeric-separators-style": "off",
-    "eslint-plugin-unicorn/prefer-string-replace-all": "off",
-    "eslint-plugin-unicorn/prefer-top-level-await": "off",
-    "eslint-plugin-unicorn/prefer-import-meta-properties": "off",
-    "eslint-plugin-unicorn/no-useless-promise-resolve-reject": "off",
-    "eslint-plugin-unicorn/prefer-module": "off",
-    "eslint-plugin-unicorn/switch-case-braces": "off",
-    "eslint-plugin-vitest/expect-expect": "off",
-    "eslint-plugin-vitest/max-expects": "off",
-    "eslint-plugin-vitest/no-conditional-in-test": "off",
-    "eslint-plugin-vitest/prefer-called-once": "off",
-    "eslint-plugin-vitest/prefer-expect-assertions": "off",
-    "eslint-plugin-vitest/require-hook": "off",
-    "eslint-plugin-vitest/require-test-timeout": "off",
-    "eslint-plugin-vitest/no-hooks": "off",
-    "eslint-plugin-vitest/no-importing-vitest-globals": "off",
-    "eslint-plugin-vitest/prefer-expect-type-of": "off",
-    "eslint-plugin-vitest/prefer-importing-vitest-globals": "off",
-    "eslint-plugin-vitest/prefer-strict-boolean-matchers": "off",
-    "eslint-plugin-vitest/valid-title": "off",
-    "oxc/no-async-await": "off",
-    "oxc/no-optional-chaining": "off",
-    "oxc/no-rest-spread-properties": "off",
+    // `import type` may stand next to a value import of the same module.
+    "eslint/no-duplicate-imports": ["error", { "allowSeparateTypeImports": true }],
     "typescript/consistent-type-imports": [
       "error",
       {
@@ -133,68 +37,197 @@
         "prefer": "type-imports"
       }
     ],
-    "typescript/prefer-readonly-parameter-types": "off",
-    "typescript/require-await": "off",
-    "typescript/explicit-function-return-type": "off",
-    "typescript/explicit-member-accessibility": "off",
-    "typescript/no-require-imports": "off",
-    "typescript/parameter-properties": "off",
-    "typescript/no-unnecessary-condition": "off",
-    "typescript/prefer-for-of": "off",
-    "typescript/prefer-promise-reject-errors": "off",
-    "typescript/return-await": "off",
-    "typescript/method-signature-style": "off",
     "typescript/restrict-template-expressions": [
       "error",
       {
         "allowNumber": true
       }
-    ]
+    ],
+
+    // Ban ordinary language features this code uses.
+    "eslint/no-continue": "off",
+    "eslint/no-ternary": "off",
+    "eslint/no-undefined": "off",
+    "eslint/no-void": "off",
+    "oxc/no-async-await": "off",
+    "oxc/no-optional-chaining": "off",
+    "oxc/no-rest-spread-properties": "off",
+    "unicorn/no-null": "off",
+    "unicorn/no-useless-undefined": "off",
+
+    // Fixed size limits do not fit request builders, state machines and long test bodies.
+    "eslint/complexity": "off",
+    "eslint/id-length": "off",
+    "eslint/max-classes-per-file": "off",
+    "eslint/max-lines": "off",
+    "eslint/max-lines-per-function": "off",
+    "eslint/max-params": "off",
+    "eslint/max-statements": "off",
+
+    // ESLint checks these in src/ with options or type information that fit (eslint.config.ts). Its
+    // switch-exhaustiveness-check reports a missing case, which a default branch would hide.
+    "eslint/default-case": "off",
+    "typescript/explicit-function-return-type": "off",
+    "typescript/return-await": "off",
+
+    // The package is CommonJS for Node and exports each name where it is declared.
+    "import/exports-last": "off",
+    "import/group-exports": "off",
+    "import/no-named-export": "off",
+    "import/no-nodejs-modules": "off",
+    "import/no-relative-parent-imports": "off",
+    "import/prefer-default-export": "off",
+    "unicorn/prefer-module": "off",
+
+    // Subscriptions read one batch after another and settle promises from native callbacks.
+    "eslint/no-await-in-loop": "off",
+    "promise/avoid-new": "off",
+    "promise/prefer-await-to-then": "off",
+
+    // TypeScript signatures already name parameters and return types; JSDoc adds only what they cannot say.
+    "jsdoc/require-param": "off",
+    "jsdoc/require-returns": "off",
+
+    // Environment variables are a documented way to configure xbbg.
+    "node/no-process-env": "off",
+
+    // Would wrap nearly every parameter type in Readonly<>.
+    "typescript/prefer-readonly-parameter-types": "off",
+
+    // Reports module-level code in files that are not tests.
+    "vitest/require-hook": "off",
+
+    // Style with more than one good answer, left to the author. Helpers may follow the code that
+    // calls them, keys and imports are grouped by meaning, and one-line `if`s need no braces.
+    "eslint/curly": "off",
+    "eslint/func-style": "off",
+    "eslint/init-declarations": "off",
+    "eslint/no-magic-numbers": "off",
+    "eslint/no-negated-condition": "off",
+    "eslint/no-nested-ternary": "off",
+    "eslint/no-use-before-define": "off",
+    "eslint/prefer-destructuring": "off",
+    "eslint/sort-imports": "off",
+    "eslint/sort-keys": "off",
+    "typescript/method-signature-style": "off",
+    "typescript/parameter-properties": "off",
+    "unicorn/catch-error-name": "off",
+    "unicorn/no-array-callback-reference": "off",
+    "unicorn/no-negated-condition": "off",
+    "unicorn/no-nested-ternary": "off",
+    "unicorn/prefer-native-coercion-functions": "off",
+    "unicorn/switch-case-braces": "off"
   },
   "overrides": [
     {
-      "files": ["**/*.js", "**/*.cjs", "**/*.mjs"],
+      "files": ["scripts/**/*.ts", "test/**/*.ts", "benchmarks/**/*.ts"],
       "rules": {
+        // Programs run in a terminal: printing, blocking on files and exiting are fine.
+        "eslint/no-console": "off",
+        "node/no-sync": "off",
+        "promise/prefer-await-to-callbacks": "off",
+        "unicorn/no-process-exit": "off",
+        // CommonJS has no top-level await.
+        "unicorn/prefer-top-level-await": "off",
+        // Fakes match an interface: their methods may ignore `this`, be async without awaiting, or do nothing.
+        "eslint/class-methods-use-this": "off",
+        "eslint/no-empty-function": "off",
+        "eslint/require-await": "off",
+        "typescript/explicit-member-accessibility": "off",
+        "typescript/require-await": "off",
+        // They check values that the declared types already rule out.
+        "typescript/no-unnecessary-condition": "off",
+        // Snippets of JavaScript kept as strings.
+        "eslint/no-template-curly-in-string": "off",
+        // Style that src/ keeps and these files do not need.
+        "eslint/no-inline-comments": "off",
+        "import/no-namespace": "off",
+        "node/callback-return": "off",
+        "unicorn/filename-case": "off",
+        "unicorn/import-style": "off",
+        "unicorn/max-nested-calls": "off",
+        "unicorn/number-literal-case": "off",
+        "unicorn/numeric-separators-style": "off",
+        "unicorn/prefer-string-replace-all": "off"
+      }
+    },
+    {
+      "files": ["test/**/*.ts"],
+      "rules": {
+        // Tests pass partial fakes and deliberately wrong values.
         "typescript/no-explicit-any": "off",
+        "typescript/no-non-null-assertion": "off",
         "typescript/no-unsafe-argument": "off",
         "typescript/no-unsafe-assignment": "off",
         "typescript/no-unsafe-call": "off",
         "typescript/no-unsafe-member-access": "off",
         "typescript/no-unsafe-return": "off",
         "typescript/no-unsafe-type-assertion": "off",
+        "typescript/prefer-promise-reject-errors": "off",
         "typescript/strict-boolean-expressions": "off",
-        "typescript/restrict-template-expressions": "off",
-        "typescript/use-unknown-in-catch-callback-variable": "off"
+        // They read a field of an awaited result and return ready-made promises in one line.
+        "unicorn/no-await-expression-member": "off",
+        "unicorn/no-useless-promise-resolve-reject": "off",
+        // Every test shares the timeout in vitest.config.ts.
+        "vitest/require-test-timeout": "off",
+        // Assertions also run in helpers, loops and the type checker, where these rules cannot count them.
+        "vitest/expect-expect": "off",
+        "vitest/max-expects": "off",
+        "vitest/no-conditional-in-test": "off",
+        "vitest/prefer-expect-assertions": "off",
+        // Pairs of opposite rules, or a choice between equivalent matchers.
+        "vitest/no-hooks": "off",
+        "vitest/no-importing-vitest-globals": "off",
+        "vitest/prefer-called-once": "off",
+        "vitest/prefer-expect-type-of": "off",
+        "vitest/prefer-importing-vitest-globals": "off",
+        "vitest/prefer-strict-boolean-matchers": "off",
+        "vitest/valid-title": "off"
       }
     },
     {
-      "files": ["scripts/**/*.ts", "test/**/*.ts", "benchmarks/**/*.ts"],
+      // The tools that read these files require a default export or CommonJS.
+      "files": ["*.config.ts", "*.cjs"],
       "rules": {
-        "node/callback-return": "off",
-        "node/no-sync": "off",
-        "unicorn/import-style": "off",
-        "unicorn/max-nested-calls": "off"
+        "eslint/no-inline-comments": "off",
+        "import/no-anonymous-default-export": "off",
+        "import/no-commonjs": "off",
+        "import/no-default-export": "off",
+        "import/unambiguous": "off",
+        "unicorn/numeric-separators-style": "off"
       }
     },
     {
-      "files": ["src/native/resolve-native.ts", "src/index.ts"],
+      // Generated: named and written like its Python and Rust counterparts.
+      "files": ["src/_defs_gen.ts"],
       "rules": {
-        "node/no-sync": "off"
+        "unicorn/filename-case": "off",
+        "unicorn/no-zero-fractions": "off"
       }
     },
     {
-      "files": ["src/errors.ts", "src/dates.ts", "scripts/build-native.ts"],
+      // Short patterns whose groups are read right after the match.
+      "files": ["src/errors.ts", "src/dates.ts"],
       "rules": {
         "eslint/prefer-named-capture-group": "off"
       }
     },
     {
+      // BlpError sets `name` from `new.target`, so every subclass reports its own class name.
+      "files": ["src/errors.ts"],
+      "rules": {
+        "unicorn/custom-error-definition": "off"
+      }
+    },
+    {
+      // The public API is one export list at the end of the file, whatever module a name comes from.
       "files": ["src/index.ts"],
       "rules": {
         "unicorn/prefer-export-from": "off"
       }
     },
     {
+      // Iterator methods forward existing tasks without per-tick async wrappers.
       "files": ["src/subscriptions.ts"],
       "rules": {
         "typescript/promise-function-async": [
@@ -206,21 +239,7 @@
       }
     },
     {
-      "files": ["test/**/*.ts"],
-      "rules": {
-        "typescript/no-explicit-any": "off",
-        "typescript/no-non-null-assertion": "off",
-        "typescript/no-unsafe-argument": "off",
-        "typescript/no-unsafe-assignment": "off",
-        "typescript/no-unsafe-call": "off",
-        "typescript/no-unsafe-member-access": "off",
-        "typescript/no-unsafe-return": "off",
-        "typescript/no-unnecessary-condition": "off",
-        "typescript/strict-boolean-expressions": "off",
-        "typescript/no-unsafe-type-assertion": "off"
-      }
-    },
-    {
+      // Each column's Arrow type is known only at run time, which makeData's overloads cannot express.
       "files": ["src/arrow-zero-copy.ts"],
       "rules": {
         "typescript/no-unsafe-type-assertion": "off"

@@ -45,6 +45,11 @@ rust-version = "1.97"
 [workspace.lints.rust]
 unreachable_pub = "warn"
 
+[workspace.lints.clippy]
+# Every suppressed lint says why. Prefer `#[expect(lint, reason = "...")]` to `#[allow]`: it warns
+# once the code no longer needs it.
+allow_attributes_without_reason = "warn"
+
 # =============================================================================
 # Workspace Dependencies
 # =============================================================================

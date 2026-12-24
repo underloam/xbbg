@@ -84,12 +84,7 @@ def test_markets_modules_do_not_require_pandas(monkeypatch: pytest.MonkeyPatch):
     markets_dir = Path(next(iter(spec.submodule_search_locations))) / "markets"
 
     for module_name in list(sys.modules):
-        if (
-            module_name == "xbbg.markets"
-            or module_name.startswith("xbbg.markets.")
-            or module_name == "pandas"
-            or module_name.startswith("pandas.")
-        ):
+        if module_name in {"xbbg.markets", "pandas"} or module_name.startswith(("xbbg.markets.", "pandas.")):
             monkeypatch.delitem(sys.modules, module_name, raising=False)
 
     markets_pkg = types.ModuleType("xbbg.markets")

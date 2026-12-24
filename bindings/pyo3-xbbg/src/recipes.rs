@@ -188,7 +188,7 @@ recipe_wrapper!(
     #[cfg_attr(feature = "stub-gen", gen_stub_pyfunction)]
 #[pyfunction]
     #[pyo3(signature = (engine, tickers, fields, settle_dt=None, yield_type=None, spread=None, yield_val=None, price=None, benchmark=None, request_options=None))]
-    #[allow(clippy::too_many_arguments)]
+    #[expect(clippy::too_many_arguments, reason = "one argument per Python parameter")]
     |eng|
     fn recipe_yas(
         tickers: Vec<String>,
@@ -284,7 +284,7 @@ recipe_wrapper!(
     #[cfg_attr(feature = "stub-gen", gen_stub_pyfunction)]
 #[pyfunction]
     #[pyo3(signature = (engine, ticker, start_datetime=None, end_datetime=None, event_types=None, include_broker_codes=true, request_options=None))]
-    #[allow(clippy::too_many_arguments)]
+    #[expect(clippy::too_many_arguments, reason = "one argument per Python parameter")]
     |eng|
     fn recipe_bqr(
         ticker: String,
@@ -458,7 +458,6 @@ recipe_wrapper!(
     #[cfg_attr(feature = "stub-gen", gen_stub_pyfunction)]
 #[pyfunction]
     #[pyo3(signature = (engine, tickers, start_date, end_date, dvd_type=None, request_options=None))]
-    #[allow(clippy::too_many_arguments)]
     |eng|
     fn recipe_dividend(
         tickers: Vec<String>,
@@ -515,7 +514,7 @@ recipe_wrapper!(
     #[cfg_attr(feature = "stub-gen", gen_stub_pyfunction)]
 #[pyfunction]
     #[pyo3(signature = (engine, tickers, start_date, end_date, ccy=None, factor=None, request_options=None))]
-    #[allow(clippy::too_many_arguments)]
+    #[expect(clippy::too_many_arguments, reason = "one argument per Python parameter")]
     |eng|
     fn recipe_turnover(
         tickers: Vec<String>,
@@ -574,7 +573,7 @@ recipe_wrapper!(
     #[cfg_attr(feature = "stub-gen", gen_stub_pyfunction)]
     #[pyfunction]
     #[pyo3(signature = (engine, tickers, by=None, typ="Revenue".to_string(), ccy=None, level=None, year=None, periods=None, request_options=None))]
-    #[allow(clippy::too_many_arguments)]
+    #[expect(clippy::too_many_arguments, reason = "one argument per Python parameter")]
     |eng|
     fn recipe_earning(
         tickers: Vec<String>,
@@ -601,7 +600,7 @@ recipe_wrapper!(
     #[cfg_attr(feature = "stub-gen", gen_stub_pyfunction)]
 #[pyfunction]
     #[pyo3(signature = (engine, tickers, start_date, end_date, presets=None, field_specs=None, as_decimal=Some(true), include_derived=Some(false), risk_free_rate=None, dividend_yield_field=None))]
-    #[allow(clippy::too_many_arguments)]
+    #[expect(clippy::too_many_arguments, reason = "one argument per Python parameter")]
     |eng|
     fn recipe_vol_surface(
         tickers: Vec<String>,
@@ -864,7 +863,10 @@ pub(crate) fn register_recipes_module(m: &Bound<'_, PyModule>) -> PyResult<()> {
 }
 
 #[cfg(test)]
-#[allow(clippy::disallowed_methods)]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "tests attach to the interpreter themselves; the ban keeps native threads from waiting for it"
+)]
 mod tests {
     use std::sync::{Arc, Mutex as StdMutex};
     use std::thread::ThreadId;

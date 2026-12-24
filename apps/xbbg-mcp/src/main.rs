@@ -46,7 +46,6 @@ use serialization::{
 type EngineCell = OnceCell<DeferredDrop<Engine>>;
 
 struct XbbgMcpServer {
-    #[allow(dead_code)] // read by rmcp's generated ServerHandler impl
     tool_router: ToolRouter<Self>,
     runtime: RuntimeLoader,
     engine: Arc<EngineCell>,
@@ -415,7 +414,8 @@ fn server_version() -> &'static str {
     option_env!("XBBG_MCP_VERSION").unwrap_or(env!("CARGO_PKG_VERSION"))
 }
 
-#[tool_handler]
+// Without `router`, the generated methods rebuild every tool's schema on each call.
+#[tool_handler(router = self.tool_router)]
 impl ServerHandler for XbbgMcpServer {
     fn get_info(&self) -> ServerConfig {
         // The server only advertises tools for now; request execution stays lazy so stdio startup

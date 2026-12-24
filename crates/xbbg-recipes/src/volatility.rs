@@ -50,7 +50,7 @@ pub(crate) struct SurfaceRow {
 /// these in percent regardless of magnitude, so a 0.5% yield arrives as `0.5`
 /// and must still be scaled. `risk_free_rate` is a user input: values with
 /// `abs() > 1` are treated as percent, smaller values as decimal.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "one argument per surface option")]
 pub async fn recipe_vol_surface(
     engine: &Engine,
     tickers: Vec<String>,

@@ -1350,6 +1350,7 @@ jobs:
         uses: codecov/codecov-action@v7
         with:
           files: coverage.xml
+          # A failed upload to Codecov says nothing about this change.
           fail_ci_if_error: false
 
       - name: Setup Rust for native test-support drivers
@@ -1811,6 +1812,7 @@ jobs:
       )
     runs-on: ubuntu-latest
     container: ghcr.io/${{ github.repository_owner }}/xbbg-ci:latest
+    # Every check has passed by now; a stub refresh that fails is retried on the next push.
     continue-on-error: true
     permissions:
       contents: write
