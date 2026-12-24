@@ -23,6 +23,7 @@ mod runtime;
 mod serialization;
 mod settings;
 mod stdin;
+mod stdout;
 
 use request_adapter::{
     AuctionSnapshotArgs, BdhArgs, BdibArgs, BdpArgs, BdsArgs, BfldsArgs, BqlArgs, BsrchArgs,
@@ -31,6 +32,7 @@ use request_adapter::{
     bds_request_params, bflds_request_params, bql_request_params, bsrch_request_params,
     check_entitlements_params, delay_status_params, generic_request_params, resolve_venues_params,
 };
+use runtime::{LoadError, RuntimeLoader};
 
 use serialization::{
     ResultLimits, bounded_error_display, bounded_error_text, bounded_json_text,
@@ -46,6 +48,7 @@ type EngineCell = OnceCell<DeferredDrop<Engine>>;
 struct XbbgMcpServer {
     #[allow(dead_code)] // read by rmcp's generated ServerHandler impl
     tool_router: ToolRouter<Self>,
+    runtime: RuntimeLoader,
     engine: Arc<EngineCell>,
     engine_config: EngineConfig,
     result_limits: ResultLimits,
@@ -53,6 +56,8 @@ struct XbbgMcpServer {
 }
 
 impl XbbgMcpServer {
+    /// Reads the settings, then starts loading the Bloomberg runtime: with invalid settings
+    /// nothing is searched or downloaded.
     fn new_from_env() -> Result<Self, String> {
         const MAX_CONCURRENT_SERIALIZATIONS: usize = 2;
 
@@ -66,6 +71,7 @@ impl XbbgMcpServer {
         }
         Ok(Self {
             tool_router: Self::tool_router(),
+            runtime: RuntimeLoader::start(runtime::load),
             engine: Arc::new(OnceCell::new()),
             engine_config,
             result_limits,
@@ -82,7 +88,13 @@ impl XbbgMcpServer {
         Arc::clone(&self.engine)
     }
 
+    /// The engine, once the Bloomberg runtime is loaded; nothing else reaches the SDK.
     async fn engine(&self) -> Result<&Engine, ErrorData> {
+        // Not inside the cell: there, each call waiting on a failed load would run another one.
+        self.runtime
+            .loaded()
+            .await
+            .map_err(|error| bounded_runtime_error(&error, &self.result_limits))?;
         self.engine
             .get_or_try_init(|| async {
                 let config = self.engine_config.clone();
@@ -407,7 +419,7 @@ fn server_version() -> &'static str {
 impl ServerHandler for XbbgMcpServer {
     fn get_info(&self) -> ServerConfig {
         // The server only advertises tools for now; request execution stays lazy so stdio startup
-        // does not require a live Bloomberg session before the client can initialize.
+        // requires neither a Bloomberg runtime nor a live session before the client can initialize.
         ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
             .with_server_info(
                 Implementation::new(env!("CARGO_PKG_NAME"), server_version())
@@ -462,6 +474,22 @@ fn bounded_invalid_params(message: &str, limits: &ResultLimits) -> ErrorData {
 fn bounded_internal_error(error: &impl std::fmt::Display, limits: &ResultLimits) -> ErrorData {
     let (message, truncated) = bounded_error_display(error, limits);
     ErrorData::internal_error(message, truncation_data(truncated))
+}
+
+/// The error of a call that found no Bloomberg runtime. When the text exceeds the limits, the
+/// refusals are shortened first: the advice after them says how to supply a runtime.
+fn bounded_runtime_error(error: &LoadError, limits: &ResultLimits) -> ErrorData {
+    let advice_len = json_serialized_len(&error.advice).unwrap_or(error.advice.len());
+    let share = |limit: usize| limit.saturating_sub(advice_len).max(limit / 2);
+    let reason_limits = ResultLimits {
+        max_string_chars: share(limits.max_string_chars),
+        max_string_bytes: share(limits.max_string_bytes),
+        max_result_bytes: share(limits.max_result_bytes),
+        ..limits.clone()
+    };
+    let (reason, shortened) = bounded_error_text(&error.reason, &reason_limits);
+    let (message, truncated) = bounded_error_text(&format!("{reason}\n{}", error.advice), limits);
+    ErrorData::internal_error(message, truncation_data(shortened || truncated))
 }
 
 fn map_recipe_error(error: RecipeError, limits: &ResultLimits) -> ErrorData {
@@ -695,27 +723,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Warnings and errors from rmcp and the engine go to stderr (RUST_LOG raises the level).
     // Without a subscriber a transport failure ends the process silently with status 0.
     xbbg_log::init();
-    // The runtime must be loaded before anything touches the engine: nothing links Bloomberg.
-    let sdk = match runtime::load() {
-        Ok(sdk) => sdk,
-        Err(message) => {
-            // Printed, not returned: `main`'s error is shown with `Debug`, which would flatten the
-            // rejection list onto one line.
-            eprintln!("{message}");
-            std::process::exit(1);
-        }
-    };
-    xbbg_log::info!(
-        path = %sdk.path.display(),
-        source = %sdk.source,
-        detail = %sdk.detail,
-        version = %sdk.version,
-        "loaded the Bloomberg runtime"
-    );
+    // Before the Bloomberg runtime starts loading.
+    let stdout = stdout::claim()?;
     let server = match XbbgMcpServer::new_from_env() {
         Ok(server) => server,
         Err(message) => {
-            // Printed, not returned, for the same reason as the runtime error above.
+            // Printed, not returned: `main`'s error is shown with `Debug`, quoted and escaped.
             eprintln!("xbbg-mcp: {message}");
             std::process::exit(1);
         }
@@ -730,7 +743,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let engine = server.engine_cell();
         let served = async {
             let quit_reason = server
-                .serve((stdin, tokio::io::stdout()))
+                .serve((stdin, tokio::fs::File::from_std(stdout)))
                 .await?
                 .waiting()
                 .await?;
@@ -755,7 +768,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         Ok::<(), Box<dyn std::error::Error>>(())
     });
     // Shut the runtime down first so any detached rmcp request tasks still holding
-    // `Arc<XbbgMcpServer>` drop before we wait on the native teardown thread.
+    // `Arc<XbbgMcpServer>` drop before we wait on the native teardown thread. A search for the
+    // Bloomberg runtime, or a download, still in progress is not waited for: it has its own thread,
+    // and no engine exists before it is done.
     rt.shutdown_timeout(ENGINE_TEARDOWN_TIMEOUT);
     wait_for_engine_teardown();
     outcome
@@ -988,6 +1003,54 @@ mod tests {
 
         assert!(serde_json::to_vec(&error).unwrap().len() <= limits.max_result_bytes);
         assert_eq!(error.data.unwrap()["message_truncated"], true);
+    }
+
+    #[test]
+    fn a_runtime_error_within_the_limits_is_the_whole_text() {
+        let error = LoadError {
+            reason: "xbbg-mcp: synthetic refusals:\n  first\n  second".into(),
+            advice: "xbbg-mcp: synthetic advice\nxbbg-mcp: synthetic retry".into(),
+        };
+
+        let bounded = bounded_runtime_error(&error, &ResultLimits::default());
+
+        assert_eq!(bounded.code, rmcp::model::ErrorCode::INTERNAL_ERROR);
+        assert_eq!(bounded.message, error.to_string());
+        assert!(bounded.data.is_none());
+    }
+
+    #[test]
+    fn a_long_refusal_list_does_not_cut_off_how_to_supply_a_runtime() {
+        let error = LoadError {
+            reason: "\n  synthetic \"refusal\"".repeat(1_000),
+            advice: format!("{}\nxbbg-mcp: synthetic retry", "advice ".repeat(60)),
+        };
+        for limits in [
+            ResultLimits::default(),
+            ResultLimits {
+                max_result_bytes: MIN_RESULT_BYTES,
+                max_string_chars: 100_000,
+                max_string_bytes: 100_000,
+                ..ResultLimits::default()
+            },
+        ] {
+            let bounded = bounded_runtime_error(&error, &limits);
+
+            assert!(bounded.message.starts_with("\n  synthetic"));
+            assert!(bounded.message.ends_with(&error.advice));
+            assert!(bounded.message.chars().count() <= limits.max_string_chars);
+            assert!(serde_json::to_vec(&bounded).unwrap().len() <= limits.max_result_bytes);
+            assert_eq!(bounded.data.unwrap()["message_truncated"], true);
+        }
+
+        // Limits too small for the advice alone still leave room for both parts.
+        let limits = ResultLimits {
+            max_string_chars: 100,
+            ..ResultLimits::default()
+        };
+        let bounded = bounded_runtime_error(&error, &limits);
+        assert!(bounded.message.contains("refusal") && bounded.message.contains("advice"));
+        assert!(bounded.message.chars().count() <= limits.max_string_chars);
     }
 
     #[test]

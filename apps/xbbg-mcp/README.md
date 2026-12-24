@@ -1,6 +1,6 @@
 # xbbg-mcp
 
-Last updated: 2026-10-20.
+Last updated: 2026-12-24.
 
 Stdio MCP server for Bloomberg request/response workflows backed by `xbbg-async`.
 
@@ -163,7 +163,7 @@ GitHub release assets include only the launcher wrapper and compiled xbbg binary
 
 GitHub Release tar/zip assets remain the raw binary channel. The MCPB asset is the directory and one-click local connector channel for MCPB-aware clients and registries.
 
-The `xbbg-mcp` binary finds and loads the Bloomberg runtime itself, at startup, before it serves anything; the launcher script only passes what the binary cannot know (the directory of the Python `blpapi` package, and the checkout it runs from). The search order is the one every xbbg host shares:
+The `xbbg-mcp` binary finds and loads the Bloomberg runtime itself; the launcher script only passes what the binary cannot know (the directory of the Python `blpapi` package, and the checkout it runs from). Loading starts at startup, in the background: a client can initialize the server and list its tools at once, also on a machine without Bloomberg, and only tool calls wait for the runtime. The search order is the one every xbbg host shares:
 
 1. `XBBG_MCP_LIB_DIR` (a runtime directory or library file)
 2. `BLPAPI_LIB_DIR`
@@ -176,9 +176,14 @@ The `xbbg-mcp` binary finds and loads the Bloomberg runtime itself, at startup, 
 9. the operating system's own library search, where a system-wide install lives (the `ldconfig` cache and default library directories on Linux, `/usr/local/lib` and `/usr/lib` on macOS, the directory of `xbbg-mcp.exe` and the system directory on Windows)
 10. runtimes provisioned into the xbbg cache (`XBBG_CACHE_DIR`), read only when nothing before them loaded
 
-If nothing loads and `XBBG_MCP_LIB_DIR` is not set, setting `XBBG_SDK_SOURCE` (and optionally `XBBG_SDK_VERSION`) provisions a runtime into the shared xbbg cache automatically before starting the server. You can also manage the cache directly before any Bloomberg runtime exists with `xbbg-mcp sdk --source <spec>` or `xbbg-mcp sdk --installed`.
+If nothing loads and `XBBG_MCP_LIB_DIR` is not set, setting `XBBG_SDK_SOURCE` (and optionally `XBBG_SDK_VERSION`) provisions a runtime into the shared xbbg cache automatically. The download runs in the background too, and tool calls made meanwhile wait for it. You can also manage the cache directly before any Bloomberg runtime exists with `xbbg-mcp sdk --source <spec>` or `xbbg-mcp sdk --installed`.
 
-A candidate that cannot be opened, or that is too old to export a function the binary calls, is skipped and the next one is tried; `XBBG_MCP_LIB_DIR` is the exception, because it names the runtime to use: when it does not load, nothing else is tried (including `XBBG_SDK_SOURCE`). If none loads, the binary exits with status 1 and lists every candidate it refused and why. Set `RUST_LOG=info` to log which runtime was loaded and by which rule. The launcher no longer sets `DYLD_LIBRARY_PATH`, `LD_LIBRARY_PATH` or `PATH`.
+A candidate that cannot be opened, or that is too old to export a function the binary calls, is skipped and the next one is tried; `XBBG_MCP_LIB_DIR` is the exception, because it names the runtime to use: when it does not load, nothing else is tried (including `XBBG_SDK_SOURCE`). Set `RUST_LOG=info` to log which runtime was loaded and by which rule. The launcher no longer sets `DYLD_LIBRARY_PATH`, `LD_LIBRARY_PATH` or `PATH`.
+
+If none loads, the server keeps running. It writes every candidate it refused and why to stderr, followed by the ways to supply a runtime; if `XBBG_SDK_SOURCE` was tried, it writes why provisioning failed instead. Each tool call that needs Bloomberg fails with the same text, and the next one searches again:
+
+- A runtime provisioned with `xbbg-mcp sdk --source <spec>`, a new Bloomberg Terminal install, or a library placed in a directory that is already searched is used without a restart.
+- A changed environment variable, or a `blpapi` package installed after the launcher looked for it, needs a restart of the server.
 
 If you install Bloomberg's Python package, the wrapper can usually run without any extra shell configuration:
 
@@ -194,11 +199,13 @@ Claude Desktop and MCPB-aware registries can use the `xbbg-mcp-v<VERSION>.mcpb` 
 
 The MCPB does not include Bloomberg SDK files, Bloomberg runtime libraries, credentials, or market data. Configure `XBBG_MCP_LIB_DIR`, `BLPAPI_LIB_DIR`, `BLPAPI_ROOT`, or install Bloomberg's official Python `blpapi` package so the binary can find the authorized Bloomberg runtime locally.
 
-On Windows the MCPB PowerShell launcher passes the same hint (the Python `blpapi` package directory) and starts `xbbg-mcp.exe` with the standard handles inherited; the binary runs the search above, including `PATH` (a Bloomberg Terminal install puts `C:\blp\DAPI` there). `xbbg-mcp.exe` is 64-bit and needs `blpapi3_64.dll`. It is loaded by absolute path, so no DLL version gate, working-directory or `PATH` rewriting is needed: a runtime that is too old fails to provide a required function and is skipped with that reason in the startup error.
+On Windows the MCPB PowerShell launcher passes the same hint (the Python `blpapi` package directory) and starts `xbbg-mcp.exe` with the standard handles inherited; the binary runs the search above, including `PATH` (a Bloomberg Terminal install puts `C:\blp\DAPI` there). `xbbg-mcp.exe` is 64-bit and needs `blpapi3_64.dll`. It is loaded by absolute path, so no DLL version gate, working-directory or `PATH` rewriting is needed: a runtime that is too old fails to provide a required function and is skipped, and the error names that reason if no other one loads.
 
 ## Troubleshooting
 
-The server writes only to stderr, which MCP hosts such as Claude Desktop capture in their server logs. When stdin is closed by the host it prints `xbbg-mcp: stdin closed; shutting down`; a failed stdin read, reader-thread failure, or abnormal service stop returns a nonzero process status. Diagnostic writes are best-effort, so a closed stderr handle cannot terminate the stdin reader or turn a failure into clean EOF. Set `RUST_LOG=info` (or `debug`) to also see the engine's and the MCP library's own log lines.
+A connected server with a full tool list does not mean that a Bloomberg runtime was found: both work without one. To check, make a tool call, or set `RUST_LOG=info` and look for `loaded the Bloomberg runtime` on stderr. Without a runtime a call fails with `no Bloomberg runtime library could be found or loaded`, what was refused and how to supply one, or, if `XBBG_SDK_SOURCE` was tried, with `failed to provision the Bloomberg runtime` and the reason. [Install from GitHub Releases](#install-from-github-releases) has the search order and says which changes need a restart.
+
+Everything but protocol messages goes to stderr, which MCP hosts such as Claude Desktop capture in their server logs. That includes the warnings the Bloomberg SDK prints itself, for example when it cannot connect. When the host closes stdin the server prints `xbbg-mcp: stdin closed; shutting down`; a failed stdin read, reader-thread failure, or abnormal service stop returns a nonzero process status. Diagnostic writes are best-effort, so a closed stderr handle cannot terminate the stdin reader or turn a failure into clean EOF. Set `RUST_LOG=info` (or `debug`) to also see the engine's and the MCP library's own log lines.
 
 ## Build from source
 
@@ -239,7 +246,7 @@ Claude Connectors Directory: submit the MCPB as a desktop extension; remote conn
 
 Smithery: publish the MCPB bundle.
 
-Glama: verify indexing after official registry publication; if automated sandbox build cannot run without Bloomberg runtime, keep the listing metadata-focused.
+Glama: verify indexing after official registry publication. Its sandbox has no Bloomberg runtime: the server initializes and lists its tools there, and tool calls return the error that says how to supply a runtime.
 
 PulseMCP: wait for official registry ingestion or use the Pulse submit page.
 
@@ -277,7 +284,7 @@ Supported auth methods:
 - `manual`
 - `token`
 
-The settings above are checked at startup by the configuration rules every xbbg binding shares (`xbbg-host`). A setting the engine would reject (for example `XBBG_MCP_REQUEST_POOL_SIZE=0`, or an auth method without the value it needs) stops the server before it serves anything: it prints `xbbg-mcp: invalid configuration: …` to stderr, naming the variable that set the value, and exits with status 1. On shutdown the server waits up to 10 seconds for the engine's Bloomberg sessions to stop before it exits.
+The settings above are checked at startup by the configuration rules every xbbg binding shares (`xbbg-host`). A setting the engine would reject (for example `XBBG_MCP_REQUEST_POOL_SIZE=0`, or an auth method without the value it needs) stops the server before it serves anything: it prints `xbbg-mcp: invalid configuration: …` to stderr, naming the variable that set the value, and exits with status 1. On shutdown the server waits up to 10 seconds for the engine's Bloomberg sessions to stop before it exits. It does not wait for a runtime that is still being downloaded.
 
 ### BQL client context
 

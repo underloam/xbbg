@@ -60,7 +60,7 @@ def test_staged_posix_launcher_replaces_only_the_real_binary_lookup() -> None:
 def test_readme_describes_the_binary_side_search_order() -> None:
     readme = package_xbbg_mcpb.README_TEMPLATE.format(version="1.0.0")
 
-    assert "do not search for the Bloomberg runtime" in readme
+    assert "The launchers do not search for it" in readme
     assert "XBBG_MCP_LIB_DIR" in readme and "XBBG_DEV_SDK_ROOT" in readme
     assert "version cannot be verified" not in readme
     assert "shadow" not in readme

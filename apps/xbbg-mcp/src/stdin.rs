@@ -97,7 +97,8 @@ fn read_loop<R: Read>(stdin: &mut R, tx: &mpsc::Sender<io::Result<Vec<u8>>>) -> 
     }
 }
 
-fn diagnostic(args: fmt::Arguments<'_>) {
+/// Writes a line to stderr, ignoring failures: a closed stderr must not stop the server.
+pub(crate) fn diagnostic(args: fmt::Arguments<'_>) {
     let mut stderr = io::stderr().lock();
     write_diagnostic(&mut stderr, args);
 }
