@@ -1,5 +1,6 @@
 import { BlpError, Engine } from "@xbbg/core";
 
+import { createAllBloombergTools } from "../src";
 import { MAX_RESULT_DEPTH } from "../src/_defs_gen";
 import { createToolResult } from "../src/result-envelope";
 import { projectResult } from "../src/result-limits";
@@ -15,15 +16,15 @@ vi.mock(import("node:module"), async (importOriginal) => {
     extAuctionFieldGroup: () => ["SYNTHETIC_AUCTION_FIELD"],
     extAuctionZeroPriceFields: () => ["SYNTHETIC_AUCTION_FIELD"],
     extImbalanceSide: () => null,
+    extParseTicker: () => ({ asset: "Index", exchange: null, index: 1, prefix: "ES" }),
     getLogLevel: () => "off",
-    // @xbbg/core loads the Bloomberg runtime right after the addon; nothing is opened here.
-    loadSdk: () => ({
-      detail: "",
-      path: "synthetic-runtime",
-      rejected: [],
-      source: "explicit",
-      version: "0.0.0.0",
-    }),
+    // No Bloomberg runtime is installed, so every search for one fails.
+    loadSdk: () => {
+      throw new Error("no Bloomberg runtime library could be found or loaded");
+    },
+    loadSdkAsync: vi
+      .fn<() => Promise<never>>()
+      .mockRejectedValue(new Error("no Bloomberg runtime library could be found or loaded")),
     // The addon's request planner (xbbg-host), reduced to the two plans these tests send; the
     // shapes are what the real planner returns for them.
     planRequest: (method: string, argsJson: string) => {
@@ -215,6 +216,22 @@ function expectUndefinedOptionalMetadata(rows: unknown[], projected: object) {
     expect(Object.hasOwn(projected, key)).toBe(false);
   }
 }
+
+describe("tools on a machine without a Bloomberg runtime", () => {
+  const tools = new Map(createAllBloombergTools().map((tool) => [tool.name, tool]));
+
+  it("run when they only compute", async () => {
+    await expect(
+      tools.get("xbbg_ext_ticker")?.invoke({ operation: "parse_ticker", ticker: "ES1 Index" }),
+    ).resolves.toContain('"prefix":"ES"');
+  });
+
+  it("say what is missing when they request data", async () => {
+    await expect(
+      tools.get("xbbg_bdp")?.invoke({ fields: ["PX_LAST"], securities: ["TEST Equity"] }),
+    ).rejects.toThrow("no Bloomberg runtime library could be found or loaded");
+  });
+});
 
 describe("current core diagnostic conversion into bounded LangGraph results", () => {
   it("retains an ordered expanded prefix when the raw 12k dictionary fits inspection budgets", async () => {

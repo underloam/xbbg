@@ -23,46 +23,49 @@ describe.skipIf(!fs.existsSync(nativePath))(
       fs.rmSync(scratch, { force: true, recursive: true });
     });
 
-    test('throws an error naming the library it refused, and stays unloaded', () => {
-      const libDir = path.join(scratch, 'synthetic-lib');
-      fs.mkdirSync(libDir);
-      for (const name of [
-        'blpapi3_64.dll',
-        'libblpapi3_64.so',
-        'libblpapi3_64.dylib',
-        'libblpapi3.so',
-        'libblpapi3.dylib',
-      ]) {
-        fs.writeFileSync(path.join(libDir, name), 'not a shared library');
-      }
-      const cacheDir = path.join(scratch, 'cache');
-      const homeDir = path.join(scratch, 'home');
-      fs.mkdirSync(cacheDir);
-      fs.mkdirSync(homeDir);
+    test.each(['loadSdk', 'loadSdkAsync'] as const)(
+      '%s names the library it refused, and stays unloaded',
+      async (method) => {
+        const libDir = path.join(scratch, method, 'synthetic-lib');
+        fs.mkdirSync(libDir, { recursive: true });
+        for (const name of [
+          'blpapi3_64.dll',
+          'libblpapi3_64.so',
+          'libblpapi3_64.dylib',
+          'libblpapi3.so',
+          'libblpapi3.dylib',
+        ]) {
+          fs.writeFileSync(path.join(libDir, name), 'not a shared library');
+        }
+        const cacheDir = path.join(scratch, method, 'cache');
+        const homeDir = path.join(scratch, method, 'home');
+        fs.mkdirSync(cacheDir);
+        fs.mkdirSync(homeDir);
 
-      let thrown: unknown;
-      try {
-        native.loadSdk({
-          env: {
-            BLPAPI_LIB_DIR: libDir,
-            HOME: homeDir,
-            USERPROFILE: homeDir,
-            XBBG_CACHE_DIR: cacheDir,
-          },
-          // The operating system's own search follows this process's real environment, where
-          // CI keeps a runtime on LD_LIBRARY_PATH; the view above cannot hide that.
-          skipSystem: true,
-        });
-      } catch (error) {
-        thrown = error;
-      }
+        let thrown: unknown;
+        try {
+          await native[method]({
+            env: {
+              BLPAPI_LIB_DIR: libDir,
+              HOME: homeDir,
+              USERPROFILE: homeDir,
+              XBBG_CACHE_DIR: cacheDir,
+            },
+            // The operating system's own search follows this process's real environment, where
+            // CI keeps a runtime on LD_LIBRARY_PATH; the view above cannot hide that.
+            skipSystem: true,
+          });
+        } catch (error) {
+          thrown = error;
+        }
 
-      expect(thrown).toBeInstanceOf(Error);
-      const { message } = thrown as Error;
-      expect(message).toContain(path.basename(scratch));
-      expect(message).toContain('BLPAPI_LIB_DIR');
-      expect(native.loadedSdk()).toBeNull();
-      expect(native.sdkVersion()).toBeNull();
-    });
+        expect(thrown).toBeInstanceOf(Error);
+        const { message } = thrown as Error;
+        expect(message).toContain(path.basename(scratch));
+        expect(message).toContain('BLPAPI_LIB_DIR');
+        expect(native.loadedSdk()).toBeNull();
+        expect(native.sdkVersion()).toBeNull();
+      },
+    );
   },
 );

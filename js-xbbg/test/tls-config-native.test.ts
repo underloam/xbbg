@@ -14,10 +14,8 @@ const trust = Uint8Array.from([0x30, 0x00, 0xfe, 0x02]);
 describe.skipIf(!existsSync(nativePath))('native TLS configuration boundaries', () => {
   let native: NativeAddon;
 
-  beforeAll(async () => {
+  beforeAll(() => {
     // Load the optional addon only after skipIf excludes unavailable installs.
-    // The package entry also loads the Bloomberg runtime into the process.
-    await import('../src/index.js');
     native = createRequire(__filename)(nativePath) as NativeAddon;
   });
 

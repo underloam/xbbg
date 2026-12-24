@@ -33,7 +33,11 @@ import {
 } from './errors';
 import { createExt } from './ext';
 import type { NativeArrowZeroCopyBatch, NativeEngine } from './napi';
-import { loadNativeAddon } from './native/load-addon';
+import {
+  ensureBloombergRuntime,
+  ensureBloombergRuntimeAsync,
+  loadNativeAddon,
+} from './native/load-addon';
 import { isPlainObject } from './objects';
 import { BLOOMBERG_PYPI_INDEX, defaultSdkCacheDir, installedSdks, provisionSdk } from './sdk';
 import type {
@@ -166,6 +170,7 @@ function isBdibOptionsInput(
 
 const packageJson = parsePackageJsonShape(nodeRequire('../package.json'));
 
+// Only starting an engine loads the Bloomberg runtime; everything else works without one.
 const native = loadNativeAddon();
 
 // ── Constants ───────────────────────────────────────────────────────────
@@ -683,6 +688,7 @@ export class Engine {
   private parsedOperations = new Map<string, unknown>();
 
   public constructor(host = 'localhost', port = 8194) {
+    ensureBloombergRuntime();
     try {
       this.inner = new native.JsEngine(host, port);
     } catch (error) {
@@ -715,6 +721,7 @@ export class Engine {
   }
 
   public static withConfig(config: EngineConfig = {}): Engine {
+    ensureBloombergRuntime();
     try {
       return Engine.fromInner(native.JsEngine.withConfig(config));
     } catch (error) {
@@ -723,12 +730,17 @@ export class Engine {
   }
 
   /**
-   * Connect asynchronously: the Bloomberg session connect and service warmup
-   * run off the JS thread. The sync constructor and `withConfig` block the
-   * Node event loop for the duration of the connect (seconds, up to the 30s
-   * session timeout) — prefer this factory in servers.
+   * Connect asynchronously: loading the Bloomberg runtime, the Bloomberg
+   * session connect and service warmup run off the JS thread. The sync
+   * constructor and `withConfig` block the Node event loop for the duration of
+   * the connect (seconds, up to the 30s session timeout) — prefer this factory
+   * in servers.
+   *
+   * Rejects with an error that lists every place searched when no Bloomberg
+   * runtime loads; the next call searches again.
    */
   public static async connect(config?: EngineConfig): Promise<Engine> {
+    await ensureBloombergRuntimeAsync();
     try {
       const inner =
         config === undefined

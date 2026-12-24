@@ -9,7 +9,7 @@ const nativePath = path.join(__dirname, '..', 'napi_xbbg.node');
 const sdkRoot = process.env.BLPAPI_ROOT ?? '';
 
 // Every test file runs in its own process, so nothing has loaded a Bloomberg runtime yet.
-// The addon is loaded directly, not through the package entry, which would load the runtime itself.
+// The addon is loaded directly: the package entry does not expose these functions.
 describe.skipIf(!fs.existsSync(nativePath) || sdkRoot.length === 0)(
   'native Bloomberg runtime loading',
   () => {
@@ -97,10 +97,11 @@ describe.skipIf(!fs.existsSync(nativePath) || sdkRoot.length === 0)(
       expect(native.sdkVersion()).toBe(loaded.version);
     });
 
-    test('returns the loaded runtime on every later call, whatever the request', () => {
+    test('returns the loaded runtime on every later call, whatever the request', async () => {
       const first = native.loadedSdk();
       expect(first).not.toBeNull();
       expect(native.loadSdk()).toStrictEqual(first);
+      await expect(native.loadSdkAsync()).resolves.toStrictEqual(first);
       expect(
         native.loadSdk({ env: { BLPAPI_LIB_DIR: path.join(scratch, 'elsewhere') } }),
       ).toStrictEqual(first);

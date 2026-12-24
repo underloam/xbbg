@@ -22,7 +22,7 @@ import {
   typedBuffer,
 } from './subscription-fixtures';
 
-// Exercise the public wrappers while replacing only their eager native-addon load.
+// Exercise the public wrappers while replacing only the native addon they load on import.
 // The resolver mock covers native-free installs; the require mock also isolates local builds.
 vi.mock(import('node:module'), async (importOriginal) => {
   const actual = await importOriginal();
@@ -44,14 +44,9 @@ vi.mock(import('node:module'), async (importOriginal) => {
     extImbalanceSide: () => null,
     getLogLevel: () => 'off',
     setLogLevel: () => undefined,
-    // The runtime search is covered by sdk-load.test.ts; these tests never reach Bloomberg.
-    loadSdk: () => ({
-      path: 'synthetic-runtime',
-      source: 'explicit',
-      detail: 'engine-wiring mock',
-      version: '0.0.0.0',
-      rejected: [],
-    }),
+    // Nothing here starts an engine, so nothing loads the Bloomberg runtime.
+    loadSdk: vi.fn<() => never>(),
+    loadSdkAsync: vi.fn<() => Promise<never>>(),
   };
   // The peer accepts file IPC only; real Arrow decoding exposes its received payload.
   const polars = {

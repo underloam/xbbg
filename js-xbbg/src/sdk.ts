@@ -1,6 +1,6 @@
 import { wrapError } from './errors';
 import type { ProvisionSdkResult, SdkCliOutput } from './napi';
-import { loadNativeAddonWithoutRuntime } from './native/load-addon';
+import { loadNativeAddon } from './native/load-addon';
 
 export type { ProvisionSdkResult, SdkCliOutput } from './napi';
 
@@ -79,7 +79,7 @@ interface ProvisionCapableAddon {
 }
 
 function requireProvisionAddon(): ProvisionCapableAddon {
-  const addon = loadNativeAddonWithoutRuntime();
+  const addon = loadNativeAddon();
   if (
     typeof addon.provisionSdk !== 'function' ||
     typeof addon.installedSdks !== 'function' ||

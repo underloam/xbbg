@@ -11,12 +11,14 @@ const repoRoot = path.resolve(__dirname, '..', '..');
 const packedMode = process.argv.includes('--packed');
 const bunMode = process.argv.includes('--bun');
 
-// Without a loadable runtime the import throws, and the message lists the library it refused.
+// Without a loadable runtime the package imports and its helpers run.
+// Only connecting fails, and the message lists the library it refused.
 const MISSING_RUNTIME_SCRIPT =
-  "let message; try { require('@xbbg/core'); } catch (error) { message = String(error instanceof Error ? error.message : error); } if (message === undefined) throw new Error('expected the import to fail without a Bloomberg runtime'); if (!message.includes(process.env.BLPAPI_LIB_DIR)) throw new Error(`the error does not list the rejected runtime: ${message}`); console.log('missing-runtime error ok');";
+  "const core = require('@xbbg/core'); if (core.ext.parseTicker('ES1 Index').prefix !== 'ES') throw new Error('a helper failed without a Bloomberg runtime'); core.connect().then(() => { throw new Error('expected connect() to fail without a Bloomberg runtime'); }, (error) => { if (!error.message.includes(process.env.BLPAPI_LIB_DIR)) throw new Error(`the error does not list the rejected runtime: ${error.message}`); console.log('missing-runtime error ok'); });";
 
+// Importing the package loads no runtime, so the addon it loaded is asked for one directly.
 const LOAD_PACKAGE_SCRIPT =
-  "const resolved = require.resolve('@xbbg/core'); if (!resolved.includes('dist')) throw new Error(`expected packaged dist entrypoint, got ${resolved}`); const core = require('@xbbg/core'); console.log(resolved, typeof core.connect, typeof core.version, core.version());";
+  "const resolved = require.resolve('@xbbg/core'); if (!resolved.includes('dist')) throw new Error(`expected packaged dist entrypoint, got ${resolved}`); const core = require('@xbbg/core'); const addon = require(Object.keys(require.cache).find((file) => file.endsWith('napi_xbbg.node'))); console.log(resolved, typeof core.connect, typeof core.version, core.version(), addon.loadSdk().version);";
 
 function fail(message: string): never {
   console.error(`js-xbbg packaged-install smoke failed: ${message}`);
@@ -73,7 +75,7 @@ function smokeRuntimeEnv(): NodeJS.ProcessEnv {
   return env;
 }
 
-// A packaged install with no usable Bloomberg runtime must fail at import.
+// A packaged install with no usable Bloomberg runtime must import and fail only on connect.
 // The error names what was tried: `BLPAPI_LIB_DIR` points at synthetic library files.
 // The locator finds a candidate, fails to open it, and has a rejection to list.
 function smokeMissingRuntime(appDir: string, runtime: string): void {
@@ -115,7 +117,7 @@ function smokeMissingRuntime(appDir: string, runtime: string): void {
       XBBG_CACHE_DIR: cacheDir,
     };
     // The search also scans PATH on Windows, where CI puts the SDK's runtime directory.
-    // Drop every PATH entry that holds a runtime so nothing else can satisfy the import.
+    // Drop every PATH entry that holds a runtime so nothing else can satisfy the search.
     const pathKey = Object.keys(env).find((key) => key.toUpperCase() === 'PATH');
     if (pathKey !== undefined) {
       env[pathKey] = (env[pathKey] ?? '')

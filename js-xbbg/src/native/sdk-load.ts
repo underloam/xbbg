@@ -71,7 +71,7 @@ export function sdkLocateRequest(options: SdkRequestOptions): SdkLocateRequest {
   return request;
 }
 
-/** The message of the import-time failure: what the locator reports, then how to fix it. */
+/** The message when no runtime loads: what the locator reports, then how to fix it. */
 export function sdkLoadErrorMessage(error: unknown): string {
   const reason = error instanceof Error ? error.message : String(error);
   return [
@@ -82,8 +82,8 @@ export function sdkLoadErrorMessage(error: unknown): string {
 }
 
 /**
- * Find the Bloomberg runtime and load it into this process; call it once, right after the engine
- * addon loads. Throws an error that lists every location the search refused, in order.
+ * Find the Bloomberg runtime and load it into this process, blocking the JS thread. Throws an
+ * error that lists every location the search refused, in order.
  */
 export function loadBloombergRuntime(
   addon: Pick<NativeAddon, 'loadSdk'>,
@@ -91,6 +91,18 @@ export function loadBloombergRuntime(
 ): LoadedSdk {
   try {
     return addon.loadSdk(sdkLocateRequest(options));
+  } catch (error) {
+    throw new Error(sdkLoadErrorMessage(error), { cause: error });
+  }
+}
+
+/** {@link loadBloombergRuntime} off the JS thread. */
+export async function loadBloombergRuntimeAsync(
+  addon: Pick<NativeAddon, 'loadSdkAsync'>,
+  options: SdkRequestOptions,
+): Promise<LoadedSdk> {
+  try {
+    return await addon.loadSdkAsync(sdkLocateRequest(options));
   } catch (error) {
     throw new Error(sdkLoadErrorMessage(error), { cause: error });
   }

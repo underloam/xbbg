@@ -12,7 +12,7 @@ Detailed behavior, options, and examples for `@xbbg/core`. Start with the [READM
 
 If no packaged addon is available for your platform, build from source locally instead.
 
-The engine addon links no Bloomberg library, so it loads on any machine. Right after it loads, `@xbbg/core` finds and loads Bloomberg's runtime library; every Bloomberg call needs it. The Rust crates `xbbg-sdk` and `xbbg-host` own the search, the same one the Python, Java and MCP packages use, tried in this order (the first library that opens wins):
+The engine addon links no Bloomberg library, so `@xbbg/core` imports on any machine, and what never talks to Bloomberg works there: constants, error classes, `ovr()`, the date and `ext` helpers, `configure()` and log levels. Starting an engine (`connect()`, the first request on the configured engine, `new Engine()` or `Engine.withConfig()`) finds and loads Bloomberg's runtime library. The Rust crates `xbbg-sdk` and `xbbg-host` own the search, the same one the Python, Java and MCP packages use, tried in this order (the first library that opens wins):
 
 1. `BLPAPI_LIB_DIR`: a directory holding the library.
 2. `BLPAPI_ROOT`: an SDK root; the library is looked for in the SDK's own layouts (`lib`, `Linux`, `Darwin`, `bin`, and versioned subdirectories).
@@ -24,9 +24,9 @@ The engine addon links no Bloomberg library, so it loads on any machine. Right a
 8. The operating system's own library search, where a system-wide install lives: the `ldconfig` cache and default library directories on Linux, `/usr/local/lib` and `/usr/lib` on macOS, the application and system directories on Windows.
 9. The xbbg install cache (`XBBG_CACHE_DIR`; otherwise `%LOCALAPPDATA%\xbbg` on Windows, `~/Library/Caches/xbbg` on macOS, `$XDG_CACHE_HOME/xbbg` or `~/.cache/xbbg` elsewhere), the same cache the Java and Python packages use. Only installs whose library matches the SHA-256 in their `provenance.json` are loaded, and the cache is only read when nothing before it loaded.
 
-The environment variables are read from `process.env` when the module is imported and handed to the search, so a value your own code assigned before the first `import` of `@xbbg/core` takes effect under Node, Bun and worker threads alike. The runtime is loaded once per process; assignments made after that do not move it.
+The environment variables are read from `process.env` when the first engine starts and handed to the search, so a value your own code assigned before that takes effect under Node, Bun and worker threads alike. The runtime is loaded once per process; assignments made after that do not move it.
 
-A candidate that does not open (not a library, too old for the functions this package calls) is skipped and the search goes on, so one stale `BLPAPI_ROOT` does not hide a good Terminal install. When nothing opens, importing `@xbbg/core` throws one error that lists every place that was refused, in order, with the reason:
+A candidate that does not open (not a library, too old for the functions this package calls) is skipped and the search goes on, so one stale `BLPAPI_ROOT` does not hide a good Terminal install. When nothing opens, starting the engine fails with one error that lists every place that was refused, in order, with the reason. `connect()` and requests reject with it, the synchronous constructors throw it, and the next attempt searches again:
 
 ```text
 @xbbg/core could not load the Bloomberg runtime.
@@ -39,7 +39,7 @@ Set BLPAPI_LIB_DIR to the folder that holds Bloomberg's blpapi runtime (BLPAPI_R
 
 - Programmatically from `@xbbg/core/sdk`: `provisionSdk({ source, version, cacheDir })`, `installedSdks()`, and `defaultSdkCacheDir()`.
 - From the CLI: `npx xbbg-sdk --source <spec>` (or `--installed`).
-- Automatically on first import when no local or cached runtime is found: set `XBBG_SDK_SOURCE` (and optionally `XBBG_SDK_VERSION`). An explicit runtime path is never replaced by a download.
+- Automatically when the first engine starts and no local or cached runtime is found: set `XBBG_SDK_SOURCE` (and optionally `XBBG_SDK_VERSION`). `connect()` downloads off the JavaScript thread; the synchronous constructors block until the download is done. An explicit runtime path is never replaced by a download.
 
 Because Python, Node, Java and `xbbg-mcp` share `<cache>/sdk/<version>/<platform>/`, a runtime provisioned once with any of them serves all four.
 

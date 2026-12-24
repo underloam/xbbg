@@ -6,13 +6,15 @@ import path from 'node:path';
 import type { NativeAddon } from '../napi';
 import { isPlainObject } from '../objects';
 import { resolveNativeAddon } from './resolve-native';
-import { loadBloombergRuntime } from './sdk-load';
+import { loadBloombergRuntime, loadBloombergRuntimeAsync } from './sdk-load';
+import type { SdkRequestOptions } from './sdk-load';
 
 const nodeRequire = createRequire(__filename);
 
 let cachedAddon: NativeAddon | null = null;
 let cachedAddonDir: string | null = null;
 let runtimeLoaded = false;
+let runtimeLoading: Promise<void> | null = null;
 
 function isNativeAddon(value: unknown): value is NativeAddon {
   return (
@@ -24,6 +26,7 @@ function isNativeAddon(value: unknown): value is NativeAddon {
     typeof value.getLogLevel === 'function' &&
     typeof value.setLogLevel === 'function' &&
     typeof value.loadSdk === 'function' &&
+    typeof value.loadSdkAsync === 'function' &&
     typeof value.planRequest === 'function'
   );
 }
@@ -93,12 +96,10 @@ function resolveAddonBinaryPath(): string {
 }
 
 /**
- * Load the N-API addon without loading any Bloomberg runtime library.
- *
- * The addon links no Bloomberg code, so this succeeds on clean machines before
- * `provisionSdk` populates the shared xbbg cache.
+ * Load the N-API addon. It links no Bloomberg code, so this works without a Bloomberg runtime,
+ * and so does every addon function that never calls the Bloomberg SDK.
  */
-export function loadNativeAddonWithoutRuntime(): NativeAddon {
+export function loadNativeAddon(): NativeAddon {
   if (cachedAddon !== null) {
     return cachedAddon;
   }
@@ -114,18 +115,41 @@ export function loadNativeAddonWithoutRuntime(): NativeAddon {
   return loaded;
 }
 
+function runtimeSearch(): SdkRequestOptions {
+  const repoRoot = checkoutRepoRoot();
+  return {
+    ...(cachedAddonDir === null ? {} : { addonDir: cachedAddonDir }),
+    ...(repoRoot === undefined ? {} : { repoRoot }),
+  };
+}
+
 /**
- * Load the N-API addon and locate/provision/load the Bloomberg runtime into this process.
+ * Locate/provision/load the Bloomberg runtime, which starting an engine needs, and block the JS
+ * thread until it is loaded.
  */
-export function loadNativeAddon(): NativeAddon {
-  const addon = loadNativeAddonWithoutRuntime();
+export function ensureBloombergRuntime(): void {
   if (!runtimeLoaded) {
-    const repoRoot = checkoutRepoRoot();
-    loadBloombergRuntime(addon, {
-      ...(cachedAddonDir === null ? {} : { addonDir: cachedAddonDir }),
-      ...(repoRoot === undefined ? {} : { repoRoot }),
-    });
+    loadBloombergRuntime(loadNativeAddon(), runtimeSearch());
     runtimeLoaded = true;
   }
-  return addon;
+}
+
+async function loadRuntimeOnce(addon: NativeAddon, options: SdkRequestOptions): Promise<void> {
+  try {
+    await loadBloombergRuntimeAsync(addon, options);
+    runtimeLoaded = true;
+  } finally {
+    runtimeLoading = null;
+  }
+}
+
+/**
+ * {@link ensureBloombergRuntime} off the JS thread. Concurrent callers share one search, and the
+ * call after a failed one searches again.
+ */
+export async function ensureBloombergRuntimeAsync(): Promise<void> {
+  if (!runtimeLoaded) {
+    runtimeLoading ??= loadRuntimeOnce(loadNativeAddon(), runtimeSearch());
+    await runtimeLoading;
+  }
 }

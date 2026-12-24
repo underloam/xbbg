@@ -460,6 +460,8 @@ export interface NativeAddon {
   // Bloomberg runtime: the shared search order (crates/xbbg-sdk) and the loader.
   /** Find a runtime and load it into the process; throws with every refusal listed. */
   loadSdk: (request?: SdkLocateRequest) => LoadedSdk;
+  /** `loadSdk` off the JS thread, where it can include a download. */
+  loadSdkAsync: (request?: SdkLocateRequest) => Promise<LoadedSdk>;
   /** List the candidates the search order finds, without loading anything. */
   locateSdk: (request?: SdkLocateRequest) => LocatedSdk;
   /** The runtime this process loaded, or null before one is loaded. */

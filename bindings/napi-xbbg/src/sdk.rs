@@ -1,9 +1,10 @@
 //! Bloomberg runtime loading and cache provisioning for Node.
 //!
-//! The engine addon links no Bloomberg library. The JavaScript entry module calls [`load_sdk`]
-//! once, right after the addon loads, and everything that talks to BLPAPI works afterwards. The
-//! search order and provisioner live in `xbbg-sdk`, reached through `xbbg-host`; this module
-//! forwards requests (including Node's `process.env` view) and results as JSON.
+//! The engine addon links no Bloomberg library, so it loads, and everything that never talks to
+//! BLPAPI works, on machines without one. The JavaScript package calls [`load_sdk_async`] (or
+//! [`load_sdk`] from its synchronous constructors) before it starts the first engine. The search
+//! order and provisioner live in `xbbg-sdk`, reached through `xbbg-host`; this module forwards
+//! requests (including Node's `process.env` view) and results as JSON.
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -44,6 +45,15 @@ pub fn load_sdk(request: Option<Value>) -> napi::Result<Value> {
     let loaded = locate_and_load_or_provision_json(&request.to_string())
         .map_err(|failure_json| failure(failure_message(&failure_json)))?;
     serde_json::from_str(&loaded).map_err(|error| failure(error.to_string()))
+}
+
+/// [`load_sdk`] off the JavaScript thread: the search, and a download from `XBBG_SDK_SOURCE`,
+/// never block the event loop.
+#[napi]
+pub async fn load_sdk_async(request: Option<Value>) -> napi::Result<Value> {
+    napi::tokio::task::spawn_blocking(move || load_sdk(request))
+        .await
+        .map_err(|error| failure(format!("the Bloomberg runtime load stopped: {error}")))?
 }
 
 /// List the candidates the shared search order finds and the cache installs it refused, in order,
