@@ -1691,21 +1691,27 @@ jobs:
       - name: Install cargo-geiger
         run: cargo binstall -y --force cargo-geiger
 
-      - name: Validate audit manifest paths
-        run: |
-          for manifest in crates/blpapi-sys/Cargo.toml crates/xbbg-core/Cargo.toml crates/xbbg-async/Cargo.toml bindings/pyo3-xbbg/Cargo.toml; do
-            test -f "$manifest"
-          done
-
-      - name: Run cargo-geiger (advisory)
-        continue-on-error: true
+      # `cargo geiger`, not `cargo-geiger`: rustup then builds the dependencies with the toolchain
+      # installed above. Run directly, it follows the rust-toolchain.toml some of them ship and
+      # fails while downloading components.
+      - name: Run cargo-geiger
         run: |
           status=0
-          for manifest in crates/blpapi-sys/Cargo.toml crates/xbbg-core/Cargo.toml crates/xbbg-async/Cargo.toml bindings/pyo3-xbbg/Cargo.toml; do
-            echo "=== $manifest ==="
-            # Generated bindings and C sources can leave files unscanned.
-            cargo-geiger --manifest-path "$GITHUB_WORKSPACE/$manifest" || status=1
-          done
+          scan() {
+            # Its exit code also reports generated files it cannot read, so the report decides.
+            cargo geiger --manifest-path "$GITHUB_WORKSPACE/$1/Cargo.toml" "${@:2}" > report.txt || true
+            if [ -s report.txt ]; then
+              printf '### %s\n\n```text\n%s\n```\n\n' "$1" "$(cat report.txt)" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::error::cargo-geiger wrote no report for $1"
+              status=1
+            fi
+          }
+          scan crates/blpapi-sys
+          scan crates/xbbg-core
+          scan crates/xbbg-async
+          # It builds every target, and stub_gen needs its feature.
+          scan bindings/pyo3-xbbg --features stub-gen
           exit "$status"
 
 
@@ -1746,8 +1752,6 @@ jobs:
       BLPAPI_VERSION: ${{ needs.sdk-version.outputs.version }}
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0  # Full history for baseline
 
       - name: Setup Bloomberg SDK (Linux)
         id: sdk-linux
@@ -1764,16 +1768,12 @@ jobs:
 
       - name: Install cargo-binstall
         run: curl -L --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/cargo-bins/cargo-binstall/main/install-from-binstall-release.sh | bash
+      # Compares every published crate with its newest release on crates.io.
       - name: Run cargo-semver-checks
         run: |
           export PATH="$HOME/.cargo/bin:$PATH"
           cargo binstall -y --force cargo-semver-checks
-          # Check if Rust crates directory exists in main branch
-          if git show origin/main:crates/xbbg-core/Cargo.toml >/dev/null 2>&1; then
-            cargo-semver-checks --baseline-rev origin/main
-          else
-            echo "Skipping: Rust crates not in baseline yet (will run after merge to main)"
-          fi
+          cargo semver-checks
 
   # ════════════════════════════════════════════════════════════════════════════
   # CI Status (required gate for merging)
@@ -1781,8 +1781,9 @@ jobs:
   ci-status:
     name: CI Status
     runs-on: ubuntu-latest
-    # geiger, abi-compat, semver, and test-freethreaded are intentionally advisory
-    # (the latest GA JDK step inside java-test is also advisory).
+    # Not required: geiger, abi-compat and semver report facts to weigh (unsafe code,
+    # SDK symbols, API changes since the last release), and test-freethreaded covers
+    # beta wheels. The latest GA JDK step inside java-test does not block either.
     needs: [sdk-version, generate-bindings, codegen, lint-rust, lint-python, lint-js, lint-js-langgraph, lint-java, audit, deny, check-linux, check-windows, check-macos, msrv, core-packages, pack-offline-bundles, java-natives, java-package, java-test, java-consumer-smoke, build, test, floors, dataframe-previous-majors]
     if: always()
     steps:
