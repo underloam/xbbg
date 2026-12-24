@@ -22,6 +22,7 @@ from ._bounded_schemas import (
     bounded_primitive,
     bounded_strings,
     bounded_text,
+    constrained,
 )
 from ._bql import currency, equity_ticker, field_expression
 from ._defs_gen import MAX_BLOOMBERG_EID, MAX_ENTITLEMENT_EIDS, HistoricalFormat, OverflowPolicy, ReferenceFormat
@@ -213,7 +214,7 @@ def _normalize_datetime(value: str | int | float) -> str:
     return normalized
 
 
-def _ordered_range(value: ToolInput) -> ToolInput:
+def _ordered_range(value: Any) -> Any:
     start, end = value.start, value.end
     if "T" in start:
         start_dt, end_dt = datetime.fromisoformat(start), datetime.fromisoformat(end)
@@ -227,13 +228,13 @@ def _ordered_range(value: ToolInput) -> ToolInput:
     return value
 
 
-def _exclusive_field_search(value: ToolInput) -> ToolInput:
+def _exclusive_field_search(value: Any) -> Any:
     if (value.fields is None) == (value.search_spec is None):
         raise ValueError("Provide exactly one of fields or search_spec")
     return value
 
 
-def _security_overrides(value: ToolInput) -> ToolInput:
+def _security_overrides(value: Any) -> Any:
     for key, overrides in (value.overrides or {}).items():
         if isinstance(overrides, dict) and key not in value.securities:
             raise ValueError("Per-security override keys must exactly match a supplied security")
@@ -246,7 +247,7 @@ def _index_ticker(value: str) -> str:
     return value
 
 
-def _depth_fields(value: ToolInput) -> ToolInput:
+def _depth_fields(value: Any) -> Any:
     if not value.fields and value.all_fields is False:
         raise ValueError("Depth snapshots require fields unless all_fields is enabled")
     return value
@@ -262,34 +263,31 @@ def create_core_schema(name: str, options: BloombergToolsOptions) -> type[ToolIn
     """Build one schema with the caller's limits visible to the language model."""
     text = bounded_text(options)
     primitive = bounded_primitive(options)
-    flat_map = Annotated[
-        bounded_map(text, primitive, options.max_fields),
-        AfterValidator(_check_request_keys),
-    ]
-    override_map = Annotated[
+    flat_map = constrained(bounded_map(text, primitive, options.max_fields), AfterValidator(_check_request_keys))
+    override_map = constrained(
         bounded_map(text, primitive | flat_map, options.max_fields + options.max_securities),
         AfterValidator(_check_request_keys),
-    ]
+    )
     securities = bounded_array(text, options.max_securities)
     fields = bounded_array(text, options.max_fields)
-    date_input = Annotated[
+    date_input = constrained(
         bounded_text(options, minimum=8, maximum=10)
         | Annotated[int, Field(strict=True, ge=19_000_101, le=_MAX_EPOCH_MS)]
         | Annotated[float, Field(strict=True, ge=100_000_000_000, le=_MAX_EPOCH_MS, allow_inf_nan=False)],
         AfterValidator(_normalize_date),
-    ]
-    datetime_input = Annotated[
+    )
+    datetime_input = constrained(
         bounded_text(options, minimum=16, maximum=32)
         | Annotated[int, Field(strict=True, ge=100_000_000_000, le=_MAX_EPOCH_MS)]
         | Annotated[float, Field(strict=True, ge=100_000_000_000, le=_MAX_EPOCH_MS, allow_inf_nan=False)],
         AfterValidator(_normalize_datetime),
-    ]
+    )
     search = bounded_text(options, maximum=options.max_search_spec_chars)
 
-    def required(annotation: Any, description: str) -> tuple[Any, Any]:
+    def required(annotation: Any, description: str) -> Any:
         return annotation, Field(description=description)
 
-    def optional(annotation: Any, description: str) -> tuple[Any, Any]:
+    def optional(annotation: Any, description: str) -> Any:
         return annotation | None, Field(default=None, description=description)
 
     securities_field = required(
@@ -327,6 +325,7 @@ def create_core_schema(name: str, options: BloombergToolsOptions) -> type[ToolIn
         "end": required(datetime_input, "Explicit ISO end datetime with a time component."),
     }
     validators: dict[str, Any] = {}
+    shape: dict[str, Any]
 
     if name == "xbbg_bdp":
         shape = {
@@ -375,7 +374,7 @@ def create_core_schema(name: str, options: BloombergToolsOptions) -> type[ToolIn
                 shape[flag] = optional(StrictBool, "Optional Bloomberg IntradayTickRequest include flag.")
     elif name == "xbbg_check_entitlements":
         eid = Annotated[int, Field(strict=True, gt=0, le=MAX_BLOOMBERG_EID)]
-        service = Annotated[text, Field(pattern=r"^//[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")]
+        service = constrained(text, Field(pattern=r"^//[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"))
         shape = {
             "eids": required(
                 bounded_array(eid, MAX_ENTITLEMENT_EIDS),
@@ -442,11 +441,11 @@ def create_core_schema(name: str, options: BloombergToolsOptions) -> type[ToolIn
             "xbbg_corporate_bonds": "ticker",
             "xbbg_etf_holdings": "etf_ticker",
         }[name]
-        recipe_field = Annotated[text, AfterValidator(field_expression)]
+        recipe_field = constrained(text, AfterValidator(field_expression))
         extra_fields = bounded_array(recipe_field, options.max_fields, minimum=0)
         shape = {
             ticker_name: required(
-                Annotated[text, AfterValidator(equity_ticker)],
+                constrained(text, AfterValidator(equity_ticker)),
                 "Exact qualified Equity ticker. Resolve identifiers first; never guess a suffix.",
             ),
             "fields": optional(
@@ -455,13 +454,13 @@ def create_core_schema(name: str, options: BloombergToolsOptions) -> type[ToolIn
         }
         if name == "xbbg_corporate_bonds":
             shape["ccy"] = optional(
-                Annotated[text, AfterValidator(currency)],
+                constrained(text, AfterValidator(currency)),
                 "Three-letter currency filter; omission means all currencies.",
             )
     elif name == "xbbg_index_members":
         shape = {
             "index": required(
-                Annotated[text, AfterValidator(_index_ticker)], "Exact qualified Bloomberg Index ticker."
+                constrained(text, AfterValidator(_index_ticker)), "Exact qualified Bloomberg Index ticker."
             ),
             "asof": optional(date_input, "Optional index membership as-of date."),
             "field": optional(
@@ -469,7 +468,7 @@ def create_core_schema(name: str, options: BloombergToolsOptions) -> type[ToolIn
             ),
         }
     elif name in {"xbbg_resolve_isins", "xbbg_issuer_isins"}:
-        ids = bounded_array(Annotated[text, AfterValidator(_raw_isin)], options.max_securities)
+        ids = bounded_array(constrained(text, AfterValidator(_raw_isin)), options.max_securities)
         shape = {
             "isins" if name == "xbbg_resolve_isins" else "bond_isins": required(
                 ids, "Exact raw ISIN strings, without /isin/ prefixes."

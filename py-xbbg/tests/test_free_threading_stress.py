@@ -536,6 +536,7 @@ def _read_configurations(start, writers_done, reads):
             assert (environment.host, environment.port, environment.servers) == ("localhost", 8194, ())
         else:
             assert environment.source == "global_config", environment
+            assert environment.port is not None, environment
             writer, round_ = divmod(environment.port - CONFIG_PORT_BASE, 100)
             assert environment.host == _written(writer, round_)["host"], environment
             assert environment.servers == ((environment.host, environment.port),), environment

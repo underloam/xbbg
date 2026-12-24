@@ -6,6 +6,7 @@ import asyncio
 import logging
 import queue
 import threading
+from typing import Any
 
 import pytest
 
@@ -82,8 +83,8 @@ class TestSyncStreamLifecycle:
             def __init__(self):
                 self._py_engine = object()
 
-        first_scope = ScopedEngine()
-        second_scope = ScopedEngine()
+        first_scope: Any = ScopedEngine()
+        second_scope: Any = ScopedEngine()
         monkeypatch.setattr(_streaming, "astream", autonomous_stream)
         first = blp_module.stream("IBM US Equity", "LAST_PRICE")
         second = blp_module.stream("MSFT US Equity", "LAST_PRICE")

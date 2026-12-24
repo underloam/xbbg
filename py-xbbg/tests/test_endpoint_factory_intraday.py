@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 
 from xbbg import _engine, backend as backend_module, blp
@@ -18,7 +20,7 @@ def stub_engine(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_abdtick_forwards_overrides(monkeypatch):
-    captured: dict[str, object] = {}
+    captured: dict[str, Any] = {}
 
     async def fake_arequest(*, service, operation, backend, **kwargs):
         captured["service"] = service
@@ -45,7 +47,7 @@ async def test_abdtick_forwards_overrides(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_abdib_forwards_overrides(monkeypatch):
-    captured: dict[str, object] = {}
+    captured: dict[str, Any] = {}
 
     async def fake_arequest(*, service, operation, backend, **kwargs):
         captured["service"] = service

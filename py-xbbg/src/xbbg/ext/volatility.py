@@ -10,7 +10,7 @@ from xbbg._services_gen import VolSurfacePreset
 from xbbg.ext._utils import _call_native_recipe, _syncify
 
 if TYPE_CHECKING:
-    from narwhals.typing import IntoDataFrame
+    from xbbg.backend import DataFrameResult
 
 
 def _normalize_tickers(tickers: str | Sequence[str]) -> list[str]:
@@ -66,7 +66,7 @@ async def avol_surface(
     dividend_yield_field: str | None = None,
     backend=None,
     **_kwargs,
-) -> IntoDataFrame:
+) -> DataFrameResult:
     """Async tidy historical implied-volatility surface.
 
     Returns columns: ticker (``security`` with ``key_column="security"``), date,

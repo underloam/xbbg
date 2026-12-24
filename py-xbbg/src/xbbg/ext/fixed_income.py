@@ -26,7 +26,7 @@ from xbbg._dates import DateLike, _fmt_date, _fmt_datetime
 from xbbg.ext._utils import _call_native_recipe, _syncify
 
 if TYPE_CHECKING:
-    from narwhals.typing import IntoDataFrame
+    from xbbg.backend import DataFrameResult
 
 
 class YieldType(IntEnum):
@@ -74,7 +74,7 @@ async def ayas(
     price: float | None = None,
     benchmark: str | None = None,
     **kwargs,
-) -> IntoDataFrame:
+) -> DataFrameResult:
     """Async yield and spread analysis for fixed income securities.
 
     Executes the native YAS recipe and maps named parameters to Bloomberg
@@ -160,7 +160,7 @@ async def apreferreds(
     *,
     fields: list[str] | None = None,
     **kwargs,
-) -> IntoDataFrame:
+) -> DataFrameResult:
     """Async find preferred stocks for a company using BQL.
 
     Uses Bloomberg's debt filter to find preferred stock issues
@@ -208,7 +208,7 @@ async def acorporate_bonds(
     ccy: str | None = "USD",
     fields: list[str] | None = None,
     **kwargs,
-) -> IntoDataFrame:
+) -> DataFrameResult:
     """Async find corporate bonds for a company using BQL.
 
     Uses Bloomberg's debt() universe to find corporate bond issues
@@ -260,7 +260,7 @@ async def abqr(
     event_types: list[str] | None = None,
     include_broker_codes: bool = True,
     **kwargs,
-) -> IntoDataFrame:
+) -> DataFrameResult:
     """Async Bloomberg Quote Request (dealer quotes).
 
     Retrieves intraday tick data with broker/dealer codes for a security.

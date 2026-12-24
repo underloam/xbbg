@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import inspect
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -15,7 +16,7 @@ from xbbg._core import ArrowTable
 def test_public_helpers_reexport_the_technical_implementation():
     for name in ("abta", "ta_studies", "ta_study_params", "generate_ta_stubs"):
         assert getattr(blp, name) is getattr(_technical, name)
-    assert blp.bta.__wrapped__ is _technical.abta
+    assert inspect.unwrap(blp.bta) is _technical.abta
     assert blp.ta_study_params("sma") == {"period": 20, "priceSourceClose": "PX_LAST"}
     assert "sma" in blp.ta_studies()
 

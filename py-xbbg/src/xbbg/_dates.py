@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, date, datetime
 import re
-from typing import Any, TypeAlias
+from typing import Any, Literal, TypeAlias, overload
 
 # Public type alias used throughout the binding for date/datetime input.
 # Accepts: ``str`` (ISO 8601, ``YYYYMMDD``, "today"), ``datetime.date``,
@@ -117,6 +117,12 @@ def _parse_date_string(value: str) -> date:
         ) from exc
 
 
+@overload
+def _fmt_date(dt: str | date, fmt: str = ..., *, default_today_on_none: bool = ...) -> str: ...
+@overload
+def _fmt_date(dt: Any, fmt: str = ..., *, default_today_on_none: Literal[True]) -> str: ...
+@overload
+def _fmt_date(dt: Any, fmt: str = ..., *, default_today_on_none: bool = ...) -> str | None: ...
 def _fmt_date(
     dt: Any,
     fmt: str = "%Y%m%d",

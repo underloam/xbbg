@@ -359,7 +359,7 @@ def test_mock_engine_records_served_requests_in_order():
     assert second.params["end_date"] == "20240105"
     assert first.params["request_id"] != second.params["request_id"]
     with pytest.raises(TypeError):
-        first.params["securities"] = []  # type: ignore[index]
+        first.params["securities"] = []
 
 
 def test_mock_engine_records_requests_it_passes_through_when_not_strict(monkeypatch):

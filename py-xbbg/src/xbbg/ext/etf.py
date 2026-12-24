@@ -28,9 +28,7 @@ from xbbg._native import _core
 from xbbg.ext._utils import _call_native_recipe, _syncify
 
 if TYPE_CHECKING:
-    from narwhals.typing import IntoDataFrame
-
-    from xbbg.backend import Backend
+    from xbbg.backend import Backend, DataFrameResult
     from xbbg.blp import Subscription
 
 
@@ -46,7 +44,7 @@ async def aetf_nav_relationships(
     *,
     backend=None,
     **_kwargs,
-) -> IntoDataFrame:
+) -> DataFrameResult:
     """Async ETF NAV / iNAV relationship discovery.
 
     Resolves ``ETF_NAV_TICKER`` / ``ETF_INAV_TICKER`` per input ETF and
@@ -65,7 +63,7 @@ async def aetf_nav_snapshot(
     *,
     backend=None,
     **_kwargs,
-) -> IntoDataFrame:
+) -> DataFrameResult:
     """Async current NAV / iNAV levels.
 
     Mapped Index targets are priced with ``PX_LAST``; ETFs without a daily
@@ -85,7 +83,7 @@ async def aetf_nav_history(
     end_date: DateLike,
     backend=None,
     **_kwargs,
-) -> IntoDataFrame:
+) -> DataFrameResult:
     """Async daily NAV / iNAV history between two dates (inclusive)."""
     start = _fmt_date(start_date)
     end = _fmt_date(end_date)

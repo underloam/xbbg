@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 from xbbg.ext._utils import _call_native_recipe, _syncify
 
 if TYPE_CHECKING:
-    from narwhals.typing import IntoDataFrame
+    from xbbg.backend import DataFrameResult
 
 
 def _normalize_ids(values: str | Sequence[str]) -> list[str]:
@@ -20,7 +20,7 @@ async def aresolve_isins(
     *,
     backend=None,
     **_kwargs,
-) -> IntoDataFrame:
+) -> DataFrameResult:
     """Async equity ISIN resolution through Bloomberg `/ISIN/<id>` lookups."""
     return await _call_native_recipe(
         "recipe_resolve_isins",
@@ -34,7 +34,7 @@ async def aissuer_isins(
     *,
     backend=None,
     **_kwargs,
-) -> IntoDataFrame:
+) -> DataFrameResult:
     """Async bond ISIN to issuer equity ISIN resolution."""
     return await _call_native_recipe(
         "recipe_issuer_isins",

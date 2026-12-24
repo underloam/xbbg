@@ -16,6 +16,7 @@ import sys
 import textwrap
 import threading
 from types import SimpleNamespace
+from typing import Any
 from unittest.mock import AsyncMock, Mock, create_autospec
 
 import pandas as pd
@@ -45,6 +46,20 @@ from xbbg.markets.info import CurrencyPair, exch_info_bloomberg
 TICKER = "TEST US Equity"
 OTHER_TICKER = "OTHER LN Equity"
 DAY = ("09:30", "16:00")
+
+
+def public_override(ticker: str = TICKER) -> ExchangeInfo:
+    """The override as the public API returns it. The test expects one to exist."""
+    info = get_exchange_override(ticker)
+    assert info is not None
+    return info
+
+
+def native_override(ticker: str = TICKER) -> dict[str, Any]:
+    """The same entry as the native registry returns it."""
+    entry = _core.ext_get_exchange_override(ticker)
+    assert entry is not None
+    return entry
 
 
 @pytest.fixture(autouse=True)
@@ -93,8 +108,7 @@ class TestNativeOverrides:
             exch_code="US",
             sessions={"day": DAY, "pre": ("04:00", "09:30")},
         )
-        native = _core.ext_get_exchange_override(TICKER)
-        assert native is not None
+        native = native_override()
         assert native["ticker"] == TICKER
         assert native["timezone"] == "America/New_York"
         assert native["mic"] == "XNYS"
@@ -120,29 +134,28 @@ class TestNativeOverrides:
         set_exchange_override(TICKER, timezone="UTC", sessions={"day": DAY})
         _core.ext_set_exchange_override(TICKER, mic="XNYS")
         set_exchange_override(TICKER, exch_code="US", timezone="America/New_York")
-        info = get_exchange_override(TICKER)
-        assert info is not None
+        info = public_override()
         assert (info.timezone, info.mic, info.exch_code) == ("America/New_York", "XNYS", "US")
         assert info.sessions == {"day": DAY}
 
     def test_session_patch_replaces_not_merges_existing_windows(self):
         set_exchange_override(TICKER, timezone="UTC", sessions={"day": DAY, "pre": ("04:00", "09:30")})
         set_exchange_override(TICKER, sessions={"post": ("16:01", "20:00")})
-        native = _core.ext_get_exchange_override(TICKER)
+        native = native_override()
         assert native["timezone"] == "UTC"
         assert native["day"] is None
         assert native["pre"] is None
         assert native["post"] == ("16:01", "20:00")
-        assert get_exchange_override(TICKER).sessions == {"post": ("16:01", "20:00")}
+        assert public_override().sessions == {"post": ("16:01", "20:00")}
 
     def test_metadata_only_patch_preserves_all_sessions(self):
         _core.ext_set_exchange_override(TICKER, day=DAY, allday=("04:00", "20:00"))
         set_exchange_override(TICKER, mic="XNYS")
-        assert get_exchange_override(TICKER).sessions == {"day": DAY, "allday": ("04:00", "20:00")}
+        assert public_override().sessions == {"day": DAY, "allday": ("04:00", "20:00")}
 
     def test_native_defaults_and_overnight_sessions(self):
         set_exchange_override(TICKER, sessions={"day": ("18:00", "17:00")})
-        info = get_exchange_override(TICKER)
+        info = public_override()
         assert info.timezone == "UTC"
         assert info.mic is None
         assert info.exch_code is None
@@ -151,7 +164,7 @@ class TestNativeOverrides:
 
     def test_ticker_whitespace_is_normalized(self):
         set_exchange_override(f"  {TICKER}  ", timezone="UTC")
-        assert get_exchange_override(f"  {TICKER}  ").ticker == TICKER
+        assert public_override(f"  {TICKER}  ").ticker == TICKER
         assert has_override(f"  {TICKER}  ")
         assert set(list_exchange_overrides()) == {TICKER}
         clear_exchange_override(f"  {TICKER}  ")
@@ -173,8 +186,8 @@ class TestNativeOverrides:
         set_exchange_override(TICKER, timezone="UTC", sessions={"day": DAY})
         with pytest.raises(ValueError, match="at least one native session window"):
             set_exchange_override(TICKER, timezone="Asia/Tokyo", sessions={})
-        assert _core.ext_get_exchange_override(TICKER)["timezone"] == "UTC"
-        assert get_exchange_override(TICKER).sessions == {"day": DAY}
+        assert native_override()["timezone"] == "UTC"
+        assert public_override().sessions == {"day": DAY}
 
     @pytest.mark.parametrize("key", ["regular", "futures", "unknown"])
     def test_only_canonical_session_keys_are_accepted(self, key):
@@ -210,16 +223,16 @@ class TestNativeOverrides:
         sessions = {"day": DAY}
         set_exchange_override(TICKER, sessions=sessions)
         sessions["day"] = ("10:00", "15:00")
-        get_exchange_override(TICKER).sessions.clear()
+        public_override().sessions.clear()
         list_exchange_overrides()[TICKER].timezone = "Asia/Tokyo"
-        assert get_exchange_override(TICKER).sessions == {"day": DAY}
-        assert get_exchange_override(TICKER).timezone == "UTC"
+        assert public_override().sessions == {"day": DAY}
+        assert public_override().timezone == "UTC"
 
     def test_concurrent_public_and_native_access(self):
         def set_and_read(index):
             ticker = f"TEST{index} US Equity"
             set_exchange_override(ticker, timezone="UTC", sessions={"day": DAY})
-            return _core.ext_get_exchange_override(ticker)["day"]
+            return native_override(ticker)["day"]
 
         with ThreadPoolExecutor(max_workers=4) as pool:
             assert list(pool.map(set_and_read, range(12))) == [DAY] * 12
@@ -233,7 +246,7 @@ class TestNativeOverrides:
         def set_get_list(ticker):
             barrier.wait(timeout=30)
             _core.ext_set_exchange_override(ticker, timezone="UTC", day=DAY)
-            seen = _core.ext_get_exchange_override(ticker)
+            seen = native_override(ticker)
             listed = _core.ext_list_exchange_overrides()
             _core.ext_set_exchange_override(ticker, mic="XNYS")
             return seen["day"], ticker in listed
@@ -366,10 +379,11 @@ class TestNativeSessions:
             "pm": ("13:00", "16:00"),
         }
         set_exchange_override(TICKER, sessions=values)
-        assert derive_sessions(get_exchange_override(TICKER)).to_dict() == values
+        assert derive_sessions(public_override()).to_dict() == values
 
     def test_us_rules_and_post_open_are_native(self):
         rule = _core.ext_get_market_rule("XNYS", None)
+        assert rule is not None
         assert rule["pre_minutes"] == 330
         assert rule["post_minutes"] == 240
         windows = get_session_windows(TICKER, mic="XNYS", regular_hours=DAY)
@@ -417,7 +431,7 @@ class TestNativeSessions:
 
     def test_override_windows_are_not_rewritten_by_market_rules(self):
         set_exchange_override(TICKER, mic="XTKS", sessions={"day": ("10:00", "14:00")})
-        assert derive_sessions(get_exchange_override(TICKER)).to_dict() == {"day": ("10:00", "14:00")}
+        assert derive_sessions(public_override()).to_dict() == {"day": ("10:00", "14:00")}
 
     @pytest.mark.parametrize("country, expected", [(" us ", "America/New_York"), ("JP", "Asia/Tokyo"), ("ZZ", None)])
     def test_country_timezone_lookup_is_native(self, country, expected):
@@ -589,7 +603,7 @@ class TestCurrencyPair:
     def test_model_is_frozen(self):
         pair = CurrencyPair(ticker="USDEUR Curncy", factor=1.0, power=1.0)
         with pytest.raises(AttributeError):
-            pair.factor = 2.0
+            pair.factor = 2.0  # ty: ignore[invalid-assignment]
 
     @pytest.mark.parametrize(
         "local, base, ticker, factor",

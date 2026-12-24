@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 from datetime import date, timedelta
+import io
 import logging
 import sys
 
@@ -23,7 +24,7 @@ import pytest
 logger = logging.getLogger(__name__)
 
 # Ensure UTF-8 output on Windows
-if sys.platform == "win32":
+if sys.platform == "win32" and isinstance(sys.stdout, io.TextIOWrapper):
     sys.stdout.reconfigure(encoding="utf-8")
 
 

@@ -6,7 +6,7 @@ from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass, field
 import inspect
 import time
-from typing import Any, TypeAlias, cast
+from typing import Any, TypeAlias
 
 from xbbg.services import RequestParams
 
@@ -70,7 +70,7 @@ _request_middleware: list[RequestMiddleware] = []
 
 async def _await_request_value(value: DataFrameResult | Awaitable[DataFrameResult]) -> DataFrameResult:
     if inspect.isawaitable(value):
-        return cast("DataFrameResult", await value)
+        return await value
     return value
 
 

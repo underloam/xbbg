@@ -6,9 +6,7 @@ from datetime import date
 import json
 import math
 import re
-from typing import Any
-
-from pydantic import BaseModel
+from typing import Any, TypeAlias
 
 from ._defs_gen import (
     CHART_DEFAULTS,
@@ -26,6 +24,9 @@ from ._defs_gen import (
 )
 
 Row = dict[str, str | int | float | bool | None]
+# A validated ``ChartSpecInput``. ``_ext_schemas`` builds that model at run time, so type checkers
+# cannot see its fields.
+ChartInput: TypeAlias = Any
 _SPEC_SCHEMA = "https://vega.github.io/schema/vega-lite/v5.json"
 _COMPACT_DATE = re.compile(r"^\d{8}$")
 _ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}(?:$|[T\s])")
@@ -99,7 +100,7 @@ def _tooltip(rows: list[Row], fields: list[str], *, quantitative: tuple[str, ...
     ]
 
 
-def _series(input: BaseModel, fields: dict[str, None], *, infer: bool = False) -> str | None:
+def _series(input: ChartInput, fields: dict[str, None], *, infer: bool = False) -> str | None:
     series = input.series_field
     if series is None and infer:
         series = _candidate(fields, _SERIES_FIELDS)
@@ -117,7 +118,7 @@ def _generated_field(fields: dict[str, None], prefix: str) -> str:
 
 
 def _generic(
-    input: BaseModel, rows: list[Row], fields: dict[str, None], chart: str
+    input: ChartInput, rows: list[Row], fields: dict[str, None], chart: str
 ) -> tuple[dict[str, Any], list[Row], str, list[str], str | None]:
     x = _require_field(fields, input.x_field, "x_field", _X_FIELDS)
     y_fields = input.y_fields
@@ -160,7 +161,7 @@ def _generic(
 
 
 def _bar(
-    input: BaseModel, rows: list[Row], fields: dict[str, None]
+    input: ChartInput, rows: list[Row], fields: dict[str, None]
 ) -> tuple[dict[str, Any], list[Row], str, list[str], str | None]:
     x = _require_field(fields, input.x_field or input.label_field, "label_field", _LABEL_FIELDS)
     y = _require_field(
@@ -181,7 +182,7 @@ def _bar(
 
 
 def _candlestick(
-    input: BaseModel, rows: list[Row], fields: dict[str, None]
+    input: ChartInput, rows: list[Row], fields: dict[str, None]
 ) -> tuple[dict[str, Any], list[Row], str, list[str], str | None]:
     x = _require_field(fields, input.x_field, "x_field", _X_FIELDS)
     opening = _require_field(fields, input.open_field, "open_field", OPEN_FIELD_CANDIDATES)
@@ -230,7 +231,7 @@ def _candlestick(
 
 
 def _depth(
-    input: BaseModel, rows: list[Row], fields: dict[str, None]
+    input: ChartInput, rows: list[Row], fields: dict[str, None]
 ) -> tuple[dict[str, Any], list[Row], str, list[str], str | None]:
     price = _require_field(fields, input.price_field or input.x_field, "price_field", PRICE_FIELD_CANDIDATES)
     size = _require_field(
@@ -254,7 +255,7 @@ def _depth(
     return body, rows, price, [size], side
 
 
-def create_chart_spec(input: BaseModel) -> dict[str, Any]:
+def create_chart_spec(input: ChartInput) -> dict[str, Any]:
     """Return an application artifact containing only bounded, inline chart data."""
     rows = input.rows
     if input.max_points is not None and input.max_points < len(rows):

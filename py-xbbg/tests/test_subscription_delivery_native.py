@@ -13,6 +13,7 @@ import os
 import sys
 import threading
 from types import SimpleNamespace
+from typing import Any
 import warnings
 import weakref
 
@@ -101,6 +102,10 @@ def arrow_table(frame):
 
 def rows(delivery):
     return arrow_table(delivery.data).to_pylist()
+
+
+def dropped_updates(delivery):
+    return delivery.gap_before.dropped_updates
 
 
 async def read(view):
@@ -211,7 +216,7 @@ async def test_cancelled_pending_read_keeps_future_updates(native_factory, monke
     owner = await native_factory()
     requested = asyncio.Event()
     observe_delivery_reads(owner, monkeypatch, lambda _future: requested.set())
-    kwargs = {"overflow_policy": "drop_oldest", "stream_capacity": 1} if mode == "deltas" else {}
+    kwargs: dict[str, Any] = {"overflow_policy": "drop_oldest", "stream_capacity": 1} if mode == "deltas" else {}
     sub = await xbbg.asubscribe(TOPIC, "BID", delivery=mode, **kwargs)
     view = sub.deliveries()
     if mode == "state":
@@ -303,7 +308,7 @@ async def test_state_invalidation_recovery_and_clear_remain_explicit(native_fact
 @pytest.mark.parametrize("mode", ["deltas", "state"])
 async def test_marked_drain_retains_final_data_after_native_detach(native_factory, mode):
     owner = await native_factory()
-    kwargs = {"overflow_policy": "drop_oldest", "stream_capacity": 2} if mode == "deltas" else {}
+    kwargs: dict[str, Any] = {"overflow_policy": "drop_oldest", "stream_capacity": 2} if mode == "deltas" else {}
     sub = await xbbg.asubscribe(TOPIC, "BID", delivery=mode, flush_threshold=8, **kwargs)
     view = sub.deliveries(backend="pyarrow")
     if mode == "state":
@@ -316,7 +321,7 @@ async def test_marked_drain_retains_final_data_after_native_detach(native_factor
     emitted = [row for item in drained for row in rows(item)]
     if mode == "deltas":
         assert [item["BID"] for item in emitted] == [1.0, 2.0]
-        assert drained[0].gap_before.dropped_updates == 1
+        assert dropped_updates(drained[0]) == 1
         assert all(item.gap_before is None for item in drained[1:])
     else:
         assert len(emitted) == 1
@@ -427,7 +432,7 @@ async def test_delivery_view_emits_native_delayed_warnings(native_factory):
 @pytest.mark.parametrize("mode", ["deltas", "state"])
 async def test_interrupted_loop_conversion_rolls_back_native_receipt(native_factory, monkeypatch, mode):
     owner = await native_factory()
-    kwargs = {"overflow_policy": "drop_oldest", "stream_capacity": 1} if mode == "deltas" else {}
+    kwargs: dict[str, Any] = {"overflow_policy": "drop_oldest", "stream_capacity": 1} if mode == "deltas" else {}
     sub = await xbbg.asubscribe(TOPIC, "BID", delivery=mode, **kwargs)
     if mode == "state":
         await read(sub.deliveries())
@@ -569,7 +574,7 @@ async def test_tick_output_does_not_reduce_explicit_or_inherited_lossy_batch_hin
     owner = await native_factory(
         **({"overflow_policy": "drop_oldest", "subscription_stream_capacity": 64} if inherited else {})
     )
-    options = {} if inherited else {"overflow_policy": "drop_oldest", "stream_capacity": 64}
+    options: dict[str, Any] = {} if inherited else {"overflow_policy": "drop_oldest", "stream_capacity": 64}
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
         sub = await xbbg.asubscribe(TOPIC, "BID", tick_mode=True, flush_threshold=64, **options)
@@ -630,7 +635,7 @@ async def test_raising_delayed_warning_does_not_consume_gap_or_data(native_facto
         else:
             restored = await asyncio.wait_for(view.unsubscribe(drain=True), timeout=3)
     assert len(restored) == 1
-    assert restored[0].gap_before.dropped_updates == 1
+    assert dropped_updates(restored[0]) == 1
     assert rows(restored[0])[0]["BID"] == 11.0
     await sub.unsubscribe()
 
@@ -683,7 +688,7 @@ async def test_pending_warning_cannot_replace_read_cancellation(native_factory, 
 @pytest.mark.parametrize("mode", ["deltas", "state"])
 async def test_failed_marked_drain_conversion_retains_closed_source_for_retry(native_factory, monkeypatch, mode):
     owner = await native_factory()
-    options = {"overflow_policy": "drop_oldest", "stream_capacity": 1} if mode == "deltas" else {}
+    options: dict[str, Any] = {"overflow_policy": "drop_oldest", "stream_capacity": 1} if mode == "deltas" else {}
     sub = await xbbg.asubscribe(TOPIC, "BID", delivery=mode, **options)
     if mode == "state":
         await read(sub.deliveries())
@@ -701,7 +706,7 @@ async def test_failed_marked_drain_conversion_retains_closed_source_for_retry(na
     assert len(restored) == 1
     assert rows(restored[0])[0]["BID"] == 11.0
     if mode == "deltas":
-        assert restored[0].gap_before.dropped_updates == 1
+        assert dropped_updates(restored[0]) == 1
     else:
         assert rows(restored[0])[0]["valid"] is True
     assert await sub.deliveries().unsubscribe(drain=True) == []
@@ -756,7 +761,7 @@ async def test_cancelled_after_native_drain_completion_restores_data_or_terminal
         assert len(restored) == 1
         assert rows(restored[0])[0]["BID"] == 11.0
         if mode == "deltas":
-            assert restored[0].gap_before.dropped_updates == 1
+            assert dropped_updates(restored[0]) == 1
         else:
             assert rows(restored[0])[0]["valid"] is True
     assert await view.unsubscribe(drain=True) == []

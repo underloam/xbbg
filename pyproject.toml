@@ -221,21 +221,34 @@ runtime-evaluated-base-classes = ["pydantic.BaseModel"]
 
 [tool.ty.environment]
 python-version = "3.11"
-root = ["py-xbbg/src"]
+# Tests import their helper modules by name, as pytest runs them.
+root = ["py-xbbg/src", "py-xbbg-langgraph/src", "py-xbbg/tests"]
 
-[tool.ty.rules]
-unresolved-import = "ignore"
+[tool.ty.src]
+# Standalone scripts outside the packages; most need modules the lint environment leaves out.
+exclude = ["**/benchmarks/", "**/examples/", "scripts/"]
 
+[tool.ty.analysis]
+# The lint environment leaves these out. Any other import ty cannot find is an error, so a
+# mistyped one does not pass.
+allowed-unresolved-imports = [
+  # Optional at run time, or dependencies of xbbg-langgraph.
+  "IPython.**",
+  "langchain_core.**",
+  "langgraph.**",
+  "pandas.**",
+  "polars.**",
+  "pyarrow.**",
+  # Bloomberg's own Python package, which xbbg.testing uses when it is installed.
+  "blpapi.**",
+  # Test and build tools.
+  "pytest_asyncio.**",
+  "setuptools.**",
+  "setuptools_rust.**",
+  # setuptools-scm writes this file at build time.
+  "xbbg._version",
+]
 
-[[tool.ty.overrides]]
-include = ["py-xbbg/tests/**"]
-
-[tool.ty.overrides.rules]
-unresolved-attribute = "warn"
-call-non-callable = "warn"
-unknown-argument = "warn"
-invalid-assignment = "warn"
-invalid-argument-type = "warn"
 [tool.coverage.run]
 omit = [
   "py-xbbg/tests/*",
@@ -261,7 +274,7 @@ filterwarnings = [
 
 [dependency-groups]
 dev = [
-    "ruff>=0.16.3",
+    "ruff>=0.17.8",
 ]
 
 

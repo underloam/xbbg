@@ -11,6 +11,7 @@ import platform
 import subprocess
 import sys
 import types
+from typing import Any
 import zipfile
 
 import pytest
@@ -155,7 +156,7 @@ def test_set_sdk_source_validation_and_already_loaded_guard(monkeypatch):
     assert _sdk.get_sdk_source() is None
 
     loaded_core = types.ModuleType(_core_guard.CORE_MODULE)
-    loaded_core.loaded_sdk = lambda: {"path": "/already/loaded/libblpapi3_64.so"}
+    vars(loaded_core)["loaded_sdk"] = lambda: {"path": "/already/loaded/libblpapi3_64.so"}
     monkeypatch.setitem(sys.modules, _core_guard.CORE_MODULE, loaded_core)
 
     with pytest.raises(RuntimeError, match="already loaded"):
@@ -171,7 +172,7 @@ def test_load_runtime_passes_sdk_source_only_without_explicit_path(monkeypatch, 
         def loaded_sdk(self):
             return None
 
-        def load_sdk(self, request=None, sdk_source=None):
+        def load_sdk(self, request, sdk_source=None):
             calls.append((request, sdk_source))
             return {
                 "path": "/cache/libblpapi3_64.so",
@@ -185,12 +186,13 @@ def test_load_runtime_passes_sdk_source_only_without_explicit_path(monkeypatch, 
     monkeypatch.setattr(_sdk, "_sdk_source", "conda:conda-forge")
     monkeypatch.setattr(_sdk, "_blpapi_package_init", lambda: None)
 
-    _sdk.load_runtime(FakeCore())
+    core: Any = FakeCore()
+    _sdk.load_runtime(core)
     assert calls == [({}, "conda:conda-forge")]
 
     calls.clear()
     monkeypatch.setattr(_sdk, "_manual_sdk_path", tmp_path)
-    _sdk.load_runtime(FakeCore())
+    _sdk.load_runtime(core)
     # Explicit path stays authoritative: sdk_source is never forwarded.
     assert calls == [({"explicit": str(tmp_path)}, None)]
 

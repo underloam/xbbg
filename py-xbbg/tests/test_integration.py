@@ -21,6 +21,7 @@ from __future__ import annotations
 import asyncio
 from datetime import datetime, timedelta
 import os
+from typing import Any
 
 import pytest
 
@@ -82,7 +83,7 @@ def intraday_window(single_ticker):
     while len(checked_dates) < 10:
         if day.weekday() < 5:
             date_str = day.strftime("%Y-%m-%d")
-            window = {
+            window: dict[str, Any] = {
                 "start_datetime": f"{date_str} 10:00:00",
                 "end_datetime": f"{date_str} 11:00:00",
                 "request_tz": "NY",

@@ -16,7 +16,7 @@ from datetime import datetime
 import logging
 import sys
 import threading
-from typing import Any, TypeAlias
+from typing import Any, Literal, TypeAlias, overload
 import warnings
 
 from . import _engine, _request_options, _sync, backend as _backend
@@ -511,6 +511,12 @@ class Subscription:
         """
         return self._sub.stats
 
+    @overload
+    async def unsubscribe(self, drain: Literal[False] = False) -> None: ...
+    @overload
+    async def unsubscribe(self, drain: Literal[True]) -> list[Any]: ...
+    @overload
+    async def unsubscribe(self, drain: bool) -> list[Any] | None: ...
     async def unsubscribe(self, drain: bool = False) -> list[Any] | None:
         """Close subscription and optionally drain remaining data.
 
@@ -628,6 +634,12 @@ class DeliveryStream:
         """Read one delivery; cancellation leaves its native receipt unread."""
         return await anext(self)
 
+    @overload
+    async def unsubscribe(self, drain: Literal[False] = False) -> None: ...
+    @overload
+    async def unsubscribe(self, drain: Literal[True]) -> list[SubscriptionDelivery]: ...
+    @overload
+    async def unsubscribe(self, drain: bool) -> list[SubscriptionDelivery] | None: ...
     async def unsubscribe(self, drain: bool = False) -> list[SubscriptionDelivery] | None:
         """Close the shared subscription, optionally returning marked batches.
 

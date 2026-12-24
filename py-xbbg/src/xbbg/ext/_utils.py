@@ -26,12 +26,12 @@ def _syncify(async_func: Callable[_P, Coroutine[Any, Any, _T]]) -> Callable[_P, 
     and fail clearly in other running event loops before creating an
     unawaited coroutine.
     """
-    sync_name = async_func.__name__[1:] if async_func.__name__.startswith("a") else async_func.__name__
 
     @functools.wraps(async_func)
     def wrapper(*args: _P.args, **kwargs: _P.kwargs) -> _T:
         return _run_sync(sync_name, async_func, args, kwargs)
 
+    sync_name = wrapper.__name__.removeprefix("a")
     wrapper.__name__ = sync_name
     wrapper.__qualname__ = sync_name
     return wrapper

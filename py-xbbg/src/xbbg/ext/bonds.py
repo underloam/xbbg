@@ -35,7 +35,7 @@ from xbbg.ext._utils import (
 )
 
 if TYPE_CHECKING:
-    from narwhals.typing import IntoDataFrame
+    from xbbg.backend import DataFrameResult
 
 logger = logging.getLogger(__name__)
 
@@ -143,7 +143,7 @@ __all__ = [
 # =============================================================================
 
 
-async def abond_info(ticker: str, **kwargs) -> IntoDataFrame:
+async def abond_info(ticker: str, **kwargs) -> DataFrameResult:
     """Async bond reference metadata.
 
     Retrieves bond reference data including name, currency, coupon type,
@@ -195,7 +195,7 @@ async def abond_risk(
     *,
     settle_dt: DateLike = None,
     **kwargs,
-) -> IntoDataFrame:
+) -> DataFrameResult:
     """Async bond duration and risk metrics.
 
     Retrieves bond risk metrics including modified duration, Macaulay duration,
@@ -244,7 +244,7 @@ async def abond_spreads(
     settle_dt: DateLike = None,
     benchmark: str | None = None,
     **kwargs,
-) -> IntoDataFrame:
+) -> DataFrameResult:
     """Async bond spread analytics.
 
     Retrieves bond spread metrics including OAS, Z-spread, I-spread,
@@ -295,7 +295,7 @@ async def abond_cashflows(
     *,
     settle_dt: DateLike = None,
     **kwargs,
-) -> IntoDataFrame:
+) -> DataFrameResult:
     """Async bond cash flow schedule.
 
     Retrieves the bond's cash flow schedule including coupon and principal payments.
@@ -335,7 +335,7 @@ async def abond_key_rates(
     *,
     settle_dt: DateLike = None,
     **kwargs,
-) -> IntoDataFrame:
+) -> DataFrameResult:
     """Async bond key rate durations.
 
     Retrieves key rate durations and key rate DV01s for the bond across
@@ -395,7 +395,7 @@ async def abond_curve(
     *,
     settle_dt: DateLike = None,
     **kwargs,
-) -> IntoDataFrame:
+) -> DataFrameResult:
     """Async bond curve and relative value comparison.
 
     Retrieves bond analytics for multiple bonds to compare relative value

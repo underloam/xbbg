@@ -59,7 +59,7 @@ test-cov = "pytest py-xbbg/tests/ --cov=py-xbbg/src/xbbg --cov-report=xml -ra -v
 lint-py = "ruff check py-xbbg/src py-xbbg/tests py-xbbg-langgraph"
 lint-rs = "cargo clippy -- -D warnings"
 lint = { depends-on = ["lint-py", "lint-rs"] }
-typecheck = "ty check --exclude benchmarks --exclude examples --exclude scripts"
+typecheck = "ty check"
 fmt-py = "ruff format py-xbbg/src py-xbbg/tests py-xbbg-langgraph"
 fmt-rs = "cargo fmt --all"
 fmt = { depends-on = ["fmt-py", "fmt-rs"] }
@@ -90,21 +90,25 @@ duckdb = ">=1.5.1"
 python-gil = "*"
 
 [feature.lint.dependencies]
-# grimp (import-linter) publishes no macOS wheel for 3.15 yet, and pre-commit
-# runs this environment on every commit.
-python = ">=3.11,<3.15"
+# Same range as [dependencies], which this environment does not inherit.
+python = ">=3.11,<3.16"
 
 [feature.lint.pypi-dependencies]
-ruff = ">=0.16.3"
-ty = ">=0.0.71"
+ruff = ">=0.17.8"
+ty = ">=1.5.0"
 vulture = ">=2.15"
 import-linter = ">=2.6"
+# ty reads their types. Without them it cannot check what xbbg does with narwhals frames or
+# xbbg-langgraph with pydantic models, and does not know that `pytest.skip()` ends a test.
+narwhals = ">=2.10.0"
+pydantic = ">=2.10,<3"
+pytest = ">=8.4"
 
 [feature.lint.tasks]
 lint = "ruff check py-xbbg/src py-xbbg/tests py-xbbg-langgraph"
 fmt = "ruff format py-xbbg/src py-xbbg/tests py-xbbg-langgraph"
 fmt-check = "ruff format --check py-xbbg/src py-xbbg/tests py-xbbg-langgraph"
-typecheck = "ty check --exclude benchmarks --exclude examples --exclude scripts"
+typecheck = "ty check"
 deadcode = "vulture"
 deadcode-langgraph = { cmd = "vulture", cwd = "py-xbbg-langgraph" }
 imports = { cmd = "lint-imports", env = { PYTHONPATH = "py-xbbg/src" } }

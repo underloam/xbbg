@@ -21,6 +21,7 @@ from ._bounded_schemas import (
     bounded_primitive,
     bounded_strings,
     bounded_text,
+    constrained,
 )
 from ._bql import currency, equity_ticker, field_expression
 from ._defs_gen import ChartKind, ChartSource
@@ -28,7 +29,7 @@ from ._runtime import ToolInput
 from .options import BloombergToolsOptions
 
 FieldDefinition = tuple[Any, Any]
-Fields = dict[str, FieldDefinition]
+Fields = dict[str, Any]  # of FieldDefinition; `Any` lets pydantic's create_model() take it as keywords
 _YEAR = Annotated[int, Field(strict=True, ge=1, le=9999)]
 _MONTH = Annotated[int, Field(strict=True, ge=1, le=12)]
 _DAY = Annotated[int, Field(strict=True, ge=1, le=31)]
@@ -45,11 +46,12 @@ def _action_schema(
     action_models: dict[str, type[BaseModel]] = {}
     annotations: dict[str, list[Any]] = {}
     uses: dict[str, list[str]] = {}
+    # Type checkers accept only literal text in Literal[]; these names are known at run time.
     for operation, fields in actions.items():
         action_models[operation] = create_model(
             f"{name}_{operation}",
             __base__=ToolInput,
-            operation=(Literal[operation], ...),
+            operation=(Literal[operation], ...),  # ty: ignore[invalid-type-form]
             **fields,
         )
         for field, (annotation, _) in fields.items():
@@ -78,14 +80,17 @@ def _action_schema(
             return selected.model_validate(active).model_dump()
 
         @model_serializer(mode="wrap")
-        def serialize_operation(self, handler: Any) -> dict[str, Any]:
+        def serialize_operation(self: Any, handler: Any) -> dict[str, Any]:
             # LangChain forwards every dumped field with a schema default.
             # Inactive fields are not part of this operation's serialized input.
             data = handler(self)
             return {key: data[key] for key in action_models[self.operation].model_fields if key in data}
 
     merged: Fields = {
-        "operation": (Literal[tuple(actions)], Field(description="Helper operation to run.")),
+        "operation": (
+            Literal[tuple(actions)],  # ty: ignore[invalid-type-form]
+            Field(description="Helper operation to run."),
+        ),
     }
     for field, choices in annotations.items():
         combined: Any = type(None)
@@ -197,8 +202,8 @@ def currency_schema(options: BloombergToolsOptions) -> type[BaseModel]:
 
 def bql_builder_schema(options: BloombergToolsOptions) -> type[BaseModel]:
     text = bounded_text(options)
-    equity = Annotated[text, AfterValidator(equity_ticker)]
-    field = Annotated[text, AfterValidator(field_expression)]
+    equity = constrained(text, AfterValidator(equity_ticker))
+    field = constrained(text, AfterValidator(field_expression))
     extra_fields = (bounded_array(field, options.max_fields, minimum=0), Field(default_factory=list))
     return _action_schema(
         "BqlBuilderInput",
@@ -206,7 +211,7 @@ def bql_builder_schema(options: BloombergToolsOptions) -> type[BaseModel]:
             "build_preferreds_query": {"equity_ticker": (equity, ...), "extra_fields": extra_fields},
             "build_corporate_bonds_query": {
                 "ticker": (equity, ...),
-                "ccy": _optional(Annotated[text, AfterValidator(currency)]),
+                "ccy": _optional(constrained(text, AfterValidator(currency))),
                 "extra_fields": extra_fields,
             },
             "build_etf_holdings_query": {"etf_ticker": (equity, ...), "extra_fields": extra_fields},
@@ -214,7 +219,7 @@ def bql_builder_schema(options: BloombergToolsOptions) -> type[BaseModel]:
     )
 
 
-def _market_rule_input(value: BaseModel) -> BaseModel:
+def _market_rule_input(value: Any) -> Any:
     if value.operation == "get_market_rule" and not value.mic and not value.exch_code:
         raise ValueError("get_market_rule requires mic or exch_code")
     return value
@@ -308,7 +313,7 @@ def columns_schema(options: BloombergToolsOptions) -> type[BaseModel]:
 def calculate_schema(options: BloombergToolsOptions) -> type[BaseModel]:
     class CalculateInput(ToolInput):
         @model_validator(mode="after")
-        def equal_lengths(self) -> Any:
+        def equal_lengths(self: Any) -> Any:
             if len(self.values) != len(self.levels):
                 raise ValueError("values and levels must have the same length")
             return self
@@ -332,7 +337,7 @@ def _chart_scalar(value: Any) -> Any:
 def chart_spec_schema(options: BloombergToolsOptions) -> type[BaseModel]:
     text = bounded_text(options)
     key = bounded_text(options, trim=False)
-    scalar = Annotated[bounded_primitive(options, minimum=0, trim=False) | None, BeforeValidator(_chart_scalar)]
+    scalar = constrained(bounded_primitive(options, minimum=0, trim=False) | None, BeforeValidator(_chart_scalar))
     row = bounded_map(key, scalar, options.max_fields, minimum=1, trim_keys=False)
     fields: Fields = {
         "source": (ChartSource, ...),

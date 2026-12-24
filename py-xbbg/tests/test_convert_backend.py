@@ -8,6 +8,7 @@ from datetime import UTC, date, datetime, time
 import importlib.util
 import json
 import os
+import sys
 from typing import Any
 from uuid import uuid4
 
@@ -28,6 +29,11 @@ def arrow_table() -> Any:
             {"ticker": "MSFT US Equity", "date": "2024-01-01", "px_last": 380.0},
         ]
     )
+
+
+def _as_narwhals(native: Any) -> nw.DataFrame:
+    """Wrap a table that narwhals accepts only through a plugin, which type checkers cannot see."""
+    return nw.from_native(native)
 
 
 def _block_imports(monkeypatch: pytest.MonkeyPatch, *roots: str) -> None:
@@ -580,7 +586,7 @@ class TestConvertBackendPolars:
                 source.slice(1, 1).to_batches()[0],
             ]
         )
-        assert nw.from_native(table).schema["timestamp"] == nw.Datetime("us", "UTC")
+        assert _as_narwhals(table).schema["timestamp"] == nw.Datetime("us", "UTC")
         _without_pyarrow(monkeypatch)
         monkeypatch.setattr(backend_module, "_get_module_version", lambda _module: (0, 20, 4))
 
@@ -680,8 +686,9 @@ class TestConvertBackendDuckDB:
 
         assert [relation.fetchall() for relation in relations] == [[(value,)] for value in range(16)]
 
-    @pytest.mark.skipif(not hasattr(os, "fork"), reason="requires POSIX fork")
     def test_initialized_database_is_rejected_in_forked_child(self):
+        if sys.platform == "win32":
+            pytest.skip("requires POSIX fork")
         pytest.importorskip("duckdb")
         parent_relation = convert_backend_frame(
             ArrowTable.from_pylist([{"value": "parent"}]),
@@ -825,7 +832,7 @@ class TestConvertBackendNarwhals:
             def to_pylist(self) -> list[dict[str, Any]]:
                 raise AssertionError("row access must not materialize the table")
 
-        result = nw.from_native(ArrowTable())
+        result = _as_narwhals(ArrowTable())
 
         assert result.row(1) == ("MSFT US Equity", 380.0)
         assert result.item(row=0, column=1) == 150.0
@@ -836,7 +843,7 @@ class TestConvertBackendNarwhals:
         assert materialized == [("ticker", 0, 1), ("value", 0, 1)]
 
     def test_native_plugin_zero_width_rows_preserve_cardinality_and_bounds(self):
-        two_rows = nw.from_native(ArrowTable.from_pylist([{}, {}]))
+        two_rows = _as_narwhals(ArrowTable.from_pylist([{}, {}]))
 
         assert two_rows.shape == (2, 0)
         assert list(two_rows.iter_rows(named=False)) == [(), ()]
@@ -848,11 +855,11 @@ class TestConvertBackendNarwhals:
         with pytest.raises(IndexError):
             two_rows.row(-3)
         with pytest.raises(TypeError):
-            two_rows.row(0.0)  # type: ignore[arg-type]
+            two_rows.row(0.0)  # ty: ignore[invalid-argument-type]
         with pytest.raises(TypeError):
-            two_rows.row(slice(None))  # type: ignore[arg-type]
+            two_rows.row(slice(None))  # ty: ignore[invalid-argument-type]
 
-        no_rows = nw.from_native(ArrowTable.from_pylist([]))
+        no_rows = _as_narwhals(ArrowTable.from_pylist([]))
 
         assert no_rows.shape == (0, 0)
         assert list(no_rows.iter_rows(named=False)) == []
@@ -868,7 +875,7 @@ class TestConvertBackendNarwhals:
                 {"label": "last", "value": 1},
             ]
         )
-        result = nw.from_native(table)
+        result = _as_narwhals(table)
 
         assert result.head(-1).to_native().to_pylist() == table.head(2).to_pylist()
         with pytest.raises(ValueError):

@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import argparse
+from collections.abc import Sequence
 from pathlib import Path
 import re
 import shutil
@@ -1397,7 +1398,7 @@ def render_java_enum(
     *,
     name: str,
     doc: str,
-    members: list[tuple[str, str, list[str], str | None, bool]],
+    members: Sequence[tuple[str, str, list[str], str | None, bool]],
     normalization: str,
     error_template: str,
     default_key: str | None,

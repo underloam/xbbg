@@ -13,6 +13,7 @@ from pathlib import Path
 import sys
 import threading
 from types import ModuleType
+from typing import Any
 from unittest import TestCase
 
 import pytest
@@ -45,7 +46,7 @@ class TestNotebookSyncBridge:
         """Marimo callers should use the notebook bridge without requiring IPykernel."""
 
         marimo = ModuleType("marimo")
-        marimo.running_in_notebook = lambda: True
+        vars(marimo)["running_in_notebook"] = lambda: True
         monkeypatch.setitem(sys.modules, "marimo", marimo)
         monkeypatch.setitem(sys.modules, "IPython", None)
         monkeypatch.setattr(
@@ -63,7 +64,7 @@ class TestNotebookSyncBridge:
         """Importing marimo alone should not make a generic event loop a notebook."""
 
         marimo = ModuleType("marimo")
-        marimo.running_in_notebook = lambda: False
+        vars(marimo)["running_in_notebook"] = lambda: False
         monkeypatch.setitem(sys.modules, "marimo", marimo)
         monkeypatch.setitem(sys.modules, "IPython", None)
 
@@ -272,7 +273,7 @@ class TestEngineContextScopes:
 
     def test_nested_same_engine_scope_restores_previous_routing(self, monkeypatch):
         engine, native_engine = self._make_engine(monkeypatch)
-        previous = object()
+        previous: Any = object()
         previous_token = _engine._active_engine.set(previous)
         try:
             with engine:
@@ -322,7 +323,7 @@ class TestExtSyncify:
         wrapper = _syncify(afake_ext)
 
         _CASE.assertEqual(wrapper("value"), "ok:value")
-        _CASE.assertEqual(wrapper.__name__, "fake_ext")
+        _CASE.assertEqual(getattr(wrapper, "__name__", None), "fake_ext")
 
     def test_generic_async_context_rejects_before_creating_coroutine(self):
         from xbbg.ext._utils import _syncify

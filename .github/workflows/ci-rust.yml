@@ -194,8 +194,8 @@ jobs:
           pixi run -e lint imports
           pixi run -e lint imports-langgraph
 
-      - name: Type check (advisory)
-        run: pixi run -e lint typecheck || true
+      - name: Type check
+        run: pixi run -e lint typecheck
 
 
   # JavaScript wrapper quality (Oxfmt/Oxlint/ESLint/TypeScript/Vitest)

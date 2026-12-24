@@ -13,7 +13,7 @@ from xbbg._dates import DateLike, _fmt_date
 from xbbg.ext._utils import _call_native_recipe, _syncify
 
 if TYPE_CHECKING:
-    from narwhals.typing import IntoDataFrame
+    from xbbg.backend import DataFrameResult
 
 
 async def adividend(
@@ -23,7 +23,7 @@ async def adividend(
     start_date: DateLike = None,
     end_date: DateLike = None,
     **kwargs,
-) -> IntoDataFrame:
+) -> DataFrameResult:
     """Get dividend or split bulk data through the native recipe.
 
     Args:
@@ -62,7 +62,7 @@ async def aearnings(
     year: int | None = None,
     periods: int | None = None,
     **kwargs,
-) -> IntoDataFrame:
+) -> DataFrameResult:
     """Get earnings bulk data with native hierarchical percentages.
 
     Args:
@@ -110,7 +110,7 @@ async def aturnover(
     ccy: str = "USD",
     factor: float = 1e6,
     **kwargs,
-) -> IntoDataFrame:
+) -> DataFrameResult:
     """Get turnover, with volume times VWAP fallback and currency conversion.
 
     Args:
@@ -159,7 +159,7 @@ async def aetf_holdings(
     *,
     fields: list[str] | None = None,
     **kwargs,
-) -> IntoDataFrame:
+) -> DataFrameResult:
     """Get ETF holdings using the native BQL recipe.
 
     Args:
@@ -190,7 +190,7 @@ async def adividend_yield(
     window_days: int = 365,
     backend=None,
     **_kwargs,
-) -> IntoDataFrame:
+) -> DataFrameResult:
     """Async trailing realized dividend amount and dividend yield from native recipe."""
     tickers_list = [tickers] if isinstance(tickers, str) else list(tickers)
     start = _fmt_date(start_date)

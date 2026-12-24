@@ -255,7 +255,7 @@ def test_argument_validation():
     with pytest.raises(ValueError, match="at most"):
         xbbg.enable_python_logging(queue_size=100_000_000)
     with pytest.raises(TypeError, match="int"):
-        xbbg.enable_python_logging(queue_size="10")  # type: ignore[arg-type]
+        xbbg.enable_python_logging(queue_size="10")  # ty: ignore[invalid-argument-type]
     with pytest.raises(ValueError, match="non-negative"):
         xbbg.disable_python_logging(timeout=-1)
     with pytest.raises(ValueError, match="non-negative"):

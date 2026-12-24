@@ -15,7 +15,7 @@ from .backend import _convert_result_backend
 
 def _require_blpapi():
     try:
-        import blpapi  # type: ignore[import-not-found]
+        import blpapi
     except ImportError as exc:
         raise ImportError(
             "xbbg.testing requires the Bloomberg Python package for TestUtil-backed helpers. "
@@ -352,8 +352,8 @@ class mock_engine:
     def _record(self, params_dict: Mapping[str, Any], *, served: bool) -> None:
         self._requests.append(
             MockRequest(
-                service=params_dict.get("service"),
-                operation=params_dict.get("operation"),
+                service=params_dict["service"],
+                operation=params_dict["operation"],
                 params=MappingProxyType(copy.deepcopy(dict(params_dict))),
                 served=served,
             )

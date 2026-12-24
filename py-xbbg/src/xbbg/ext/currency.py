@@ -11,14 +11,14 @@ from xbbg.backend import is_backend_available
 from xbbg.ext._utils import _call_native_recipe, _syncify
 
 if TYPE_CHECKING:
-    from narwhals.typing import IntoDataFrame
+    from xbbg.backend import DataFrameResult
 
 
 async def aconvert_ccy(
-    data: IntoDataFrame,
+    data: DataFrameResult,
     ccy: str = "USD",
     **kwargs,
-) -> IntoDataFrame:
+) -> DataFrameResult:
     """Convert long or wide historical values using the shared native recipe.
 
     Long data uses ticker/date/value columns; wide columns identify tickers by

@@ -50,7 +50,6 @@ _NATIVE_SCALARS = (
     "Decimal128",
 )
 _NATIVE_VARIABLE = ("Utf8", "LargeUtf8", "Utf8View", "Binary", "LargeBinary", "BinaryView")
-_OMIT = object()
 _OMITTED_DIAGNOSTIC = object()
 _RAW_METADATA_KEYS = frozenset((*_METADATA_KEYS, *(key.encode() for key in _METADATA_KEYS)))
 # Lists under these keys are diagnostics or metadata, which max_rows never truncates.
@@ -434,6 +433,8 @@ class _Built:
 
 
 class _Projection:
+    """One bounded copy of a result. A value that does not fit is built as ``None`` and left out."""
+
     def __init__(self, options: BloombergToolsOptions, rows: int, work: _Materialization) -> None:
         self.options = options
         self.max_rows = rows
@@ -444,10 +445,10 @@ class _Projection:
         self.has_errors = False
         self.ancestors: set[int] = set()
 
-    def string(self, value: str, budget: int) -> _Built | object:
+    def string(self, value: str, budget: int) -> _Built | None:
         if budget < 2:
             self.reasons.add("max_result_bytes")
-            return _OMIT
+            return None
         end = min(len(value), self.options.max_string_chars, budget - 2)
         if len(value) > self.options.max_string_chars:
             self.reasons.add("max_string_chars")
@@ -473,16 +474,16 @@ class _Projection:
         budget: int,
         original_length: int | None = None,
         was_truncated: bool = False,
-    ) -> _Built | object:
+    ) -> _Built | None:
         if self.nodes_left < 4:
             self.reasons.add("max_result_nodes")
-            return _Built(None, 4) if budget >= 4 else _OMIT
+            return _Built(None, 4) if budget >= 4 else None
         length = len(value) if original_length is None else original_length
         result = {"encoding": "base64", "data": "", "byteLength": length, "truncated": was_truncated}
         overhead = len(_json(result))
         if overhead > budget:
             self.reasons.add("max_result_bytes")
-            return _OMIT
+            return None
         available = min(self.options.max_string_chars, budget - overhead)
         encoded_length = len(value) if isinstance(value, str) else 4 * ((len(value) + 2) // 3)
         retained = min(encoded_length, (available // 4) * 4)
@@ -500,14 +501,14 @@ class _Projection:
         self.work.binary_values[id(result)] = result
         return _Built(result, len(_json(result)), 5)
 
-    def build(self, value: Any, budget: int, depth: int = 1, metadata: bool = False) -> _Built | object:
+    def build(self, value: Any, budget: int, depth: int = 1, metadata: bool = False) -> _Built | None:
         if self.nodes_left <= 0:
             self.reasons.add("max_result_nodes")
-            return _OMIT
+            return None
         self.nodes_left -= 1
         if budget < 2:
             self.reasons.add("max_result_bytes")
-            return _OMIT
+            return None
         if depth >= _MAX_DEPTH:
             self.reasons.add("max_result_depth")
             value = None
@@ -556,11 +557,11 @@ class _Projection:
             if size <= budget:
                 return _Built(value, size)
             self.reasons.add("max_result_bytes")
-            return _OMIT
+            return None
         identity = id(value)
         if identity in self.ancestors:
             self.reasons.add("circular_reference")
-            return _Built(None, 4) if budget >= 4 else _OMIT
+            return _Built(None, 4) if budget >= 4 else None
         self.ancestors.add(identity)
         try:
             if _arrow_kind(value):
@@ -591,7 +592,7 @@ class _Projection:
             if isinstance(value, (list, tuple)):
                 return self.sequence(value, budget, depth, metadata)
             self.reasons.add("unsupported_value")
-            return _Built(None, 4) if budget >= 4 else _OMIT
+            return _Built(None, 4) if budget >= 4 else None
         finally:
             self.ancestors.remove(identity)
 
@@ -653,7 +654,7 @@ class _Projection:
                 depth + 1,
                 metadata or key in _METADATA_CHILD_KEYS,
             )
-            if child is _OMIT:
+            if child is None:
                 continue
             result[key] = child.value
             size += (2 if len(result) > 1 else 0) + key_size + 2 + child.size
@@ -681,7 +682,7 @@ class _Projection:
                 self.reasons.update(value.source.reasons)
                 break
             child = self.build(row, available, depth + 1, metadata)
-            if child is _OMIT:
+            if child is None:
                 break
             result.append(child.value)
             size += (2 if len(result) > 1 else 0) + child.size
@@ -733,7 +734,7 @@ def _finish(
     available = cap - len(_json(empty)) + 4
     clipped = _Projection(projection.options, projection.max_rows, projection.work)
     clipped_value = clipped.build(built.value, available)
-    data = None if clipped_value is _OMIT else clipped_value.value
+    data = None if clipped_value is None else clipped_value.value
     return _envelope(name, data, count, reasons, has_errors, reason_limit)
 
 
@@ -761,7 +762,7 @@ def create_tool_result(name: str, value: Any, options: BloombergToolsOptions) ->
         if cap - reserve < 4:
             raise ValueError("tool name and result envelope exceed the configured byte limit")
         built = projection.build(value, cap - reserve)
-        projections.append((projection, _Built(None, 4) if built is _OMIT else built, cap))
+        projections.append((projection, _Built(None, 4) if built is None else built, cap))
     has_errors = any(projection.has_errors for projection, _, _ in projections)
     artifact, content_envelope = (
         _finish(name, count, built, projection, cap, has_errors, chart) for projection, built, cap in projections

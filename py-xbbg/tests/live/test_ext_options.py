@@ -19,16 +19,19 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+from collections.abc import Callable
 from datetime import datetime, timedelta
+import io
 import logging
 import re
 import sys
+from typing import Any
 
 import pytest
 
 logger = logging.getLogger(__name__)
 
-if sys.platform == "win32":
+if sys.platform == "win32" and isinstance(sys.stdout, io.TextIOWrapper):
     sys.stdout.reconfigure(encoding="utf-8")
 
 
@@ -73,10 +76,10 @@ def _chain_tickers(pdf) -> list[str]:
     return tickers
 
 
-_LIVE_OPTION_FIXTURE: dict[str, object] | None = None
+_LIVE_OPTION_FIXTURE: dict[str, Any] | None = None
 
 
-def _live_option_fixture() -> dict[str, object]:
+def _live_option_fixture() -> dict[str, Any]:
     global _LIVE_OPTION_FIXTURE
     if _LIVE_OPTION_FIXTURE is not None:
         return _LIVE_OPTION_FIXTURE
@@ -469,7 +472,7 @@ class TestAoptionScreen:
 # Standalone runner
 # =============================================================================
 
-TESTS: dict[str, object] = {}
+TESTS: dict[str, Callable[[], Any]] = {}
 
 
 def _register_tests():

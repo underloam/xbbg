@@ -101,35 +101,35 @@ def test_query_api_argument_is_rejected():
     from xbbg import FieldTypeCache
 
     with pytest.raises(TypeError, match="query_api"):
-        FieldTypeCache().resolve_types(["PX_LAST"], query_api=False)
+        FieldTypeCache().resolve_types(["PX_LAST"], query_api=False)  # ty: ignore[unknown-argument]
 
 
 def test_async_query_api_argument_is_rejected():
     from xbbg import FieldTypeCache
 
     with pytest.raises(TypeError, match="query_api"):
-        FieldTypeCache().aresolve_types(["NAME"], query_api=False)
+        FieldTypeCache().aresolve_types(["NAME"], query_api=False)  # ty: ignore[unknown-argument, unused-coroutine]
 
 
 def test_module_async_query_api_argument_is_rejected():
     from xbbg import aresolve_field_types
 
     with pytest.raises(TypeError, match="query_api"):
-        aresolve_field_types(["NAME"], query_api=False)
+        aresolve_field_types(["NAME"], query_api=False)  # ty: ignore[unknown-argument, unused-coroutine]
 
 
 def test_unknown_field_cache_kwargs_are_rejected():
     from xbbg import FieldTypeCache
 
     with pytest.raises(TypeError, match="ignored"):
-        FieldTypeCache().resolve_types(["PX_LAST"], ignored="compat")
+        FieldTypeCache().resolve_types(["PX_LAST"], ignored="compat")  # ty: ignore[unknown-argument]
 
 
 def test_constructor_cache_path_is_rejected():
     from xbbg import FieldTypeCache
 
     with pytest.raises(TypeError):
-        FieldTypeCache(cache_path="ignored.json")
+        FieldTypeCache(cache_path="ignored.json")  # ty: ignore[unknown-argument]
 
 
 def test_schema_cache_management_delegates_to_engine(monkeypatch):

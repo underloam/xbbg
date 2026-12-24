@@ -34,7 +34,7 @@ from xbbg._services_gen import CDX_INFO_FIELDS, CDX_PRICING_FIELDS, CDX_RISK_FIE
 from xbbg.ext._utils import _abdp_fields, _abds_field, _syncify
 
 if TYPE_CHECKING:
-    from narwhals.typing import IntoDataFrame
+    from xbbg.backend import DataFrameResult
 
 logger = logging.getLogger(__name__)
 
@@ -84,7 +84,7 @@ _CDX_CURVE_DEFAULT_TENORS = ["3Y", "5Y", "7Y", "10Y"]
 # =============================================================================
 
 
-async def acdx_info(ticker: str, **kwargs) -> IntoDataFrame:
+async def acdx_info(ticker: str, **kwargs) -> DataFrameResult:
     """Async CDX reference metadata.
 
     Retrieves CDX index reference information including series, version,
@@ -121,7 +121,7 @@ async def acdx_info(ticker: str, **kwargs) -> IntoDataFrame:
     return await _abdp_fields(tickers=ticker, fields=CDX_INFO_FIELDS, **kwargs)
 
 
-async def acdx_defaults(ticker: str, **kwargs) -> IntoDataFrame:
+async def acdx_defaults(ticker: str, **kwargs) -> DataFrameResult:
     """Async CDX default history.
 
     Retrieves the history of defaults that have occurred in the CDX index.
@@ -149,7 +149,7 @@ async def acdx_defaults(ticker: str, **kwargs) -> IntoDataFrame:
     return await _abds_field(tickers=ticker, field="CDS_INDEX_DEFAULT_INFORMATION", **kwargs)
 
 
-async def acdx_pricing(ticker: str, *, recovery_rate: float | None = None, **kwargs) -> IntoDataFrame:
+async def acdx_pricing(ticker: str, *, recovery_rate: float | None = None, **kwargs) -> DataFrameResult:
     """Async CDX market pricing.
 
     Retrieves CDX index pricing data including bid/ask spreads, upfront fees,
@@ -197,7 +197,7 @@ async def acdx_pricing(ticker: str, *, recovery_rate: float | None = None, **kwa
     return await _abdp_fields(tickers=ticker, fields=CDX_PRICING_FIELDS, overrides=overrides, **kwargs)
 
 
-async def acdx_risk(ticker: str, *, recovery_rate: float | None = None, **kwargs) -> IntoDataFrame:
+async def acdx_risk(ticker: str, *, recovery_rate: float | None = None, **kwargs) -> DataFrameResult:
     """Async CDX risk metrics.
 
     Retrieves CDX index risk metrics including duration, convexity, and
@@ -241,7 +241,7 @@ async def acdx_risk(ticker: str, *, recovery_rate: float | None = None, **kwargs
     return await _abdp_fields(tickers=ticker, fields=CDX_RISK_FIELDS, overrides=overrides, **kwargs)
 
 
-async def acdx_basis(ticker: str, **kwargs) -> IntoDataFrame:
+async def acdx_basis(ticker: str, **kwargs) -> DataFrameResult:
     """Async CDX basis analytics.
 
     Retrieves CDX index basis data including intrinsic value and basis spreads.
@@ -274,7 +274,7 @@ async def acdx_basis(ticker: str, **kwargs) -> IntoDataFrame:
     return await _abdp_fields(tickers=ticker, fields=_CDX_BASIS_FIELDS, **kwargs)
 
 
-async def acdx_default_prob(ticker: str, **kwargs) -> IntoDataFrame:
+async def acdx_default_prob(ticker: str, **kwargs) -> DataFrameResult:
     """Async CDX default probability.
 
     Retrieves implied default probability information for the CDX index.
@@ -302,7 +302,7 @@ async def acdx_default_prob(ticker: str, **kwargs) -> IntoDataFrame:
     return await _abds_field(tickers=ticker, field="CDS_DEFAULT_PROB", **kwargs)
 
 
-async def acdx_cashflows(ticker: str, **kwargs) -> IntoDataFrame:
+async def acdx_cashflows(ticker: str, **kwargs) -> DataFrameResult:
     """Async CDX cash flow schedule.
 
     Retrieves the cash flow schedule for the CDX index including premium
@@ -331,7 +331,7 @@ async def acdx_cashflows(ticker: str, **kwargs) -> IntoDataFrame:
     return await _abds_field(tickers=ticker, field="CASHFLOW_SCHEDULE", **kwargs)
 
 
-async def acdx_curve(gen_ticker: str, tenors: list[str] | None = None, **kwargs) -> IntoDataFrame:
+async def acdx_curve(gen_ticker: str, tenors: list[str] | None = None, **kwargs) -> DataFrameResult:
     """Async CDX term structure curve.
 
     Retrieves CDX index data across multiple tenors to construct a term

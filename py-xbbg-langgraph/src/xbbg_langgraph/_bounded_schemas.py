@@ -12,6 +12,11 @@ FiniteNumber = Annotated[float, Field(strict=True, allow_inf_nan=False)]
 PositiveInteger = Annotated[int, Field(strict=True, gt=0)]
 
 
+def constrained(annotation: Any, *metadata: Any) -> Any:
+    """``Annotated`` for a type built at run time. Type checkers accept that only from an argument."""
+    return Annotated[annotation, *metadata]
+
+
 def bounded_text(
     options: BloombergToolsOptions, *, maximum: int | None = None, minimum: int = 1, trim: bool = True
 ) -> Any:

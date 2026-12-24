@@ -104,8 +104,8 @@ async def test_cdx_bundles_need_no_private_core_constants(monkeypatch, operation
     recipes = {name: AsyncMock(return_value=[]) for name in ("cdx_info", "cdx_pricing", "cdx_risk")}
     for name, recipe in recipes.items():
         setattr(cdx, f"a{name}", recipe)
-    extension.cdx = cdx
-    package.ext = extension
+    vars(extension)["cdx"] = cdx
+    vars(package)["ext"] = extension
     monkeypatch.setitem(sys.modules, "xbbg", package)
     monkeypatch.setitem(sys.modules, "xbbg.ext", extension)
     monkeypatch.setitem(sys.modules, "xbbg.ext.cdx", cdx)
@@ -115,8 +115,9 @@ async def test_cdx_bundles_need_no_private_core_constants(monkeypatch, operation
     recipes[operation].assert_not_awaited()
     for validate_fields in (True, False, None):
         await create_ext_cdx_tool(max_fields=len(fields), validate_fields=validate_fields).ainvoke(args)
-        assert recipes[operation].await_args.kwargs["validate_fields"] is validate_fields
-        assert recipes[operation].await_args.kwargs["backend"] == "native"
+        options = recipes[operation].await_args_list[-1].kwargs
+        assert options["validate_fields"] is validate_fields
+        assert options["backend"] == "native"
 
 
 @pytest.mark.parametrize("recovery_rate", [0, 40, 100])

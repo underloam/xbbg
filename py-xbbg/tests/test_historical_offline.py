@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime
+from typing import Any
 
 import pytest
 
@@ -229,6 +230,6 @@ async def test_dividend_yield_signature_and_dispatch_remain_unchanged(native_cal
 )
 async def test_turnover_presentation_controls_reach_native_without_python_shaping(native_calls, key, value):
     calls, result = native_calls
-    options = {key: value, "Per": "M", "format": "long_typed"}
+    options: dict[str, Any] = {key: value, "Per": "M", "format": "long_typed"}
     assert await historical.aturnover("ABC US Equity", backend="pyarrow", **options) is result
     assert calls == [("recipe_turnover", (["ABC US Equity"], "", "", "USD", 1e6), "pyarrow", options)]

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from types import SimpleNamespace
+from typing import Any
 
 import pytest
 
@@ -72,7 +73,7 @@ def test_auction_public_policies_select_requested_sentinels_and_honor_overrides(
     monkeypatch.setattr(blp, "asubscribe", subscribe)
     monkeypatch.setattr(blp, "astream", astream)
     monkeypatch.setattr(blp, "stream", stream)
-    kwargs = {"on_field_error": "raise"}
+    kwargs: dict[str, Any] = {"on_field_error": "raise"}
     if zero_as_null is not None:
         kwargs["zero_as_null"] = zero_as_null
     if entrypoint in {"asubscribe_auction", "subscribe_auction"}:

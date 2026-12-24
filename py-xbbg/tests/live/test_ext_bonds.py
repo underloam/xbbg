@@ -19,14 +19,17 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+from collections.abc import Callable
+import io
 import logging
 import sys
+from typing import Any
 
 import pytest
 
 logger = logging.getLogger(__name__)
 
-if sys.platform == "win32":
+if sys.platform == "win32" and isinstance(sys.stdout, io.TextIOWrapper):
     sys.stdout.reconfigure(encoding="utf-8")
 
 
@@ -355,7 +358,7 @@ class TestAbondCurve:
 # Standalone runner
 # =============================================================================
 
-TESTS: dict[str, object] = {}
+TESTS: dict[str, Callable[[], Any]] = {}
 
 
 def _register_tests():

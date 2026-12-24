@@ -358,5 +358,5 @@ def _build_sync_wrapper(
     wrapped.__name__ = sync_name
     wrapped.__qualname__ = sync_name
     wrapped.__module__ = "xbbg.blp"
-    wrapped.__signature__ = inspect.signature(async_func)  # type: ignore[unresolved-attribute]
+    wrapped.__signature__ = inspect.signature(async_func)  # ty: ignore[missing-attribute]
     return wrapped

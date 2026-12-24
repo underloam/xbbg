@@ -30,7 +30,7 @@ from xbbg._dates import DateLike, _fmt_date
 from xbbg.ext._utils import _abdp_fields, _abds_field, _syncify
 
 if TYPE_CHECKING:
-    from narwhals.typing import IntoDataFrame
+    from xbbg.backend import DataFrameResult
 
 
 # =============================================================================
@@ -165,7 +165,7 @@ _OVRD_CHAIN_EXP_MATCH = "CHAIN_EXP_MATCH_OVRD"
 # =============================================================================
 
 
-async def aoption_info(ticker: str, **kwargs) -> IntoDataFrame:
+async def aoption_info(ticker: str, **kwargs) -> DataFrameResult:
     """Async get option contract metadata.
 
     Retrieves reference data for an option contract including strike price,
@@ -204,7 +204,7 @@ async def aoption_info(ticker: str, **kwargs) -> IntoDataFrame:
     return await _abdp_fields(tickers=ticker, fields=_OPTION_INFO_FIELDS, **kwargs)
 
 
-async def aoption_greeks(ticker: str, **kwargs) -> IntoDataFrame:
+async def aoption_greeks(ticker: str, **kwargs) -> DataFrameResult:
     """Async get option Greeks and implied volatility.
 
     Retrieves Greeks (delta, gamma, vega, theta, rho) and implied volatility
@@ -239,7 +239,7 @@ async def aoption_greeks(ticker: str, **kwargs) -> IntoDataFrame:
     return await _abdp_fields(tickers=ticker, fields=_OPTION_GREEKS_FIELDS, **kwargs)
 
 
-async def aoption_pricing(ticker: str, **kwargs) -> IntoDataFrame:
+async def aoption_pricing(ticker: str, **kwargs) -> DataFrameResult:
     """Async get option pricing and value decomposition.
 
     Retrieves option pricing data including last price, bid/ask, intrinsic
@@ -288,7 +288,7 @@ async def aoption_chain(
     exercise_type: ExerciseType | str | None = None,
     expiry_match: ExpiryMatch | str | None = None,
     **kwargs,
-) -> IntoDataFrame:
+) -> DataFrameResult:
     """Async get option chain via CHAIN_TICKERS overrides.
 
     Retrieves option chain for an underlying security using Bloomberg's
@@ -601,7 +601,7 @@ async def aoption_screen(
     tickers: list[str],
     flds: list[str] | None = None,
     **kwargs,
-) -> IntoDataFrame:
+) -> DataFrameResult:
     """Async screen multiple options with custom fields.
 
     Retrieves option data for multiple tickers with customizable field selection.

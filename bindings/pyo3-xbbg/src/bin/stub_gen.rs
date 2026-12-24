@@ -39,6 +39,8 @@ class BlpSubscriptionDataLossError(BlpRequestError):
 class BlpValidationError(BlpError): ...
 
 class BlpTimeoutError(BlpError):
+    service: typing.Optional[builtins.str]
+    operation: typing.Optional[builtins.str]
     request_id: typing.Optional[builtins.str]
     bloomberg_request_id: typing.Optional[builtins.str]
     bloomberg_request_ids: builtins.list[builtins.str]

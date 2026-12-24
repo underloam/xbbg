@@ -51,7 +51,7 @@ _core_guard.install(_distribution_version, load_runtime=_load_runtime)
 if TYPE_CHECKING:
     from types import ModuleType
 
-    from . import _core
+    from . import _core as _core
 
 # Same-thread re-entry detection only. Other threads importing concurrently wait
 # on importlib's per-module lock instead of tripping the recursion check.

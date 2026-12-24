@@ -38,16 +38,16 @@ class FakeCore:
         self.located: list[dict] = []
         self.load_requests: list[dict] = []
 
-    def locate_sdk(self, request=None):
+    def locate_sdk(self, request):
         self.located.append(request)
-        explicit = (request or {}).get("explicit")
+        explicit = request.get("explicit")
         found = [c for c in self.candidates if c["source"] != "explicit" or c["detail"] == explicit]
         return {"candidates": found, "rejected": self.rejected}
 
     def loaded_sdk(self):
         return self.loaded
 
-    def load_sdk(self, request=None):
+    def load_sdk(self, request):
         self.load_requests.append(request)
         if self.load_error is not None:
             raise ImportError(self.load_error)
@@ -596,7 +596,8 @@ def _guard_loader(monkeypatch):
     monkeypatch.setattr(ExtensionFileLoader, "exec_module", lambda self, module: None)
     monkeypatch.setattr(_core_guard, "verify_core", lambda *args, **kwargs: None)
     # The loader the package installs, which looks up `_sdk.load_runtime` on each call.
-    return _core_guard._VerifiedCoreLoader("xbbg._core", "_core.so", None, xbbg._load_runtime)
+    load_runtime = vars(xbbg)["_load_runtime"]
+    return _core_guard._VerifiedCoreLoader("xbbg._core", "_core.so", None, load_runtime)
 
 
 def test_importing_the_extension_loads_the_runtime(monkeypatch):
@@ -617,8 +618,10 @@ def test_a_missing_runtime_fails_the_import_with_the_help(monkeypatch):
 
     loader = _guard_loader(monkeypatch)
     module = types.ModuleType("xbbg._core")
-    module.loaded_sdk = lambda: None
-    module.load_sdk = lambda request=None: (_ for _ in ()).throw(ImportError("nothing found"))
+    vars(module).update(
+        loaded_sdk=lambda: None,
+        load_sdk=lambda request=None: (_ for _ in ()).throw(ImportError("nothing found")),
+    )
     monkeypatch.setattr(_sdk, "_blpapi_package_init", lambda: None)
 
     with pytest.raises(ImportError, match="BLPAPI_ROOT"):
@@ -640,7 +643,7 @@ def test_forget_core_drops_the_module_and_the_package_attribute(monkeypatch):
 
     package = types.ModuleType("xbbg")
     core = types.ModuleType("xbbg._core")
-    package._core = core
+    vars(package)["_core"] = core
     monkeypatch.setitem(sys.modules, "xbbg", package)
     monkeypatch.setitem(sys.modules, "xbbg._core", core)
 
@@ -783,7 +786,9 @@ def _run_core(script: str, tmp_path: Path, **env: str) -> subprocess.CompletedPr
     base = {
         key: value for key, value in os.environ.items() if not key.startswith(("BLPAPI_", "XBBG_DEV_", "DYLD_", "LD_"))
     }
-    xbbg_src = str(Path(sys.modules["xbbg"].__file__).resolve().parents[1])
+    package_init = sys.modules["xbbg"].__file__
+    assert package_init is not None
+    xbbg_src = str(Path(package_init).resolve().parents[1])
     return subprocess.run(
         [sys.executable, "-c", script],
         capture_output=True,

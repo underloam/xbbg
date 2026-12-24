@@ -9,7 +9,7 @@ from xbbg._services_gen import INDEX_MEMBER_FIELDS
 from xbbg.ext._utils import _call_native_recipe, _syncify
 
 if TYPE_CHECKING:
-    from narwhals.typing import IntoDataFrame
+    from xbbg.backend import DataFrameResult
 
 
 async def aindex_members(
@@ -19,7 +19,7 @@ async def aindex_members(
     asof: DateLike = None,
     backend=None,
     **_kwargs,
-) -> IntoDataFrame:
+) -> DataFrameResult:
     """Async normalized index members for INDX_MWEIGHT/INDX_MEMBERS/INDX_MEMBERS3."""
     normalized_field = field.upper()
     if normalized_field not in INDEX_MEMBER_FIELDS:
