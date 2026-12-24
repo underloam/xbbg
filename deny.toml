@@ -20,6 +20,9 @@ features = ["pyo3-xbbg/stub-gen", "jni-xbbg/test-support"]
 db-path = "~/.cargo/advisory-db"
 db-urls = ["https://github.com/rustsec/advisory-db"]
 version = 2
+# Check indirect dependencies too; the default stops at the crates this workspace names itself.
+unmaintained = "all"
+unsound = "all"
 ignore = [
     # unic-* crates are unmaintained (not vulnerable). Transitive deps of
     # rustpython-parser via pyo3-stub-gen — used only for stub generation,
