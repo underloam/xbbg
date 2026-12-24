@@ -11,6 +11,7 @@ import io.github.underloam.xbbg.BlpException;
 import io.github.underloam.xbbg.BlpInternalException;
 import io.github.underloam.xbbg.BlpapiNotFoundException;
 import io.github.underloam.xbbg.internal.Futures;
+import io.github.underloam.xbbg.internal.NativeTestSupport;
 import io.github.underloam.xbbg.internal.Platform;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
@@ -18,7 +19,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.CompletionException;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -29,16 +29,7 @@ class BlpapiSdkNativeTest {
 
   @BeforeAll
   static void requireProvisioner() {
-    String resource =
-        "/io/github/underloam/xbbg/native/"
-            + Platform.current().id()
-            + "/"
-            + System.mapLibraryName("xbbg_sdk_jni");
-    boolean present = BlpapiSdkNativeTest.class.getResource(resource) != null;
-    if (Boolean.getBoolean("xbbg.requireNatives")) {
-      assertTrue(present, "the jar has no " + resource);
-    }
-    Assumptions.assumeTrue(present, "xbbg_sdk_jni is not staged for this platform");
+    NativeTestSupport.assumeStaged("xbbg_sdk_jni");
   }
 
   private static Throwable failure(ProvisionOptions options) {

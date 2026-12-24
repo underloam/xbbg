@@ -23,6 +23,10 @@ import java.util.logging.Logger;
  * settled) is dropped. Cancelling the returned future removes the entry and asks the native side to
  * cancel.
  *
+ * <p>Entry points whose native code never reaches Bloomberg ({@link #extCall}, {@link
+ * #extCallBytes}, {@link #nativeVersion}, {@link #setLogLevel}, {@link #getLogLevel}) load only
+ * {@code xbbg_jni}; every other one also loads the Bloomberg runtime.
+ *
  * <p>Internal API: not covered by compatibility guarantees.
  */
 public final class NativeBridge {
@@ -410,7 +414,7 @@ public final class NativeBridge {
   }
 
   /**
-   * Calls a sync engine-free function.
+   * Calls a sync engine-free function. Needs no Bloomberg runtime.
    *
    * @param function the function name
    * @param args the argument object
@@ -418,19 +422,20 @@ public final class NativeBridge {
    * @return the result
    */
   public static Object extCall(String function, JsonValue args, ResultKind kind) {
-    NativeLibraries.ensureLoaded();
+    NativeLibraries.ensureJniLoaded();
     return NativeResults.check(kind, NativeXbbg.extCall(function, args.text(), kind.code()));
   }
 
   /**
-   * Calls a sync engine-free function that takes and returns Arrow IPC bytes.
+   * Calls a sync engine-free function that takes and returns Arrow IPC bytes. Needs no Bloomberg
+   * runtime.
    *
    * @param function the function name
    * @param input the input bytes
    * @return the output bytes
    */
   public static byte[] extCallBytes(String function, byte[] input) {
-    NativeLibraries.ensureLoaded();
+    NativeLibraries.ensureJniLoaded();
     byte[] result = NativeXbbg.extCallBytes(function, input);
     if (result == null) {
       throw new BlpInternalException("native " + function + " returned no bytes");
@@ -439,17 +444,17 @@ public final class NativeBridge {
   }
 
   /**
-   * Returns the crate version of the loaded {@code xbbg_jni}.
+   * Returns the crate version of {@code xbbg_jni}. Needs no Bloomberg runtime.
    *
    * @return the version
    */
   public static String nativeVersion() {
-    NativeLibraries.ensureLoaded();
+    NativeLibraries.ensureJniLoaded();
     return NativeXbbg.nativeVersion();
   }
 
   /**
-   * Returns the version of the loaded Bloomberg runtime.
+   * Returns the version of the Bloomberg runtime, loading it first.
    *
    * @return {@code major.minor.patch.build}
    */
@@ -459,22 +464,22 @@ public final class NativeBridge {
   }
 
   /**
-   * Sets the native log level.
+   * Sets the native log level. Needs no Bloomberg runtime.
    *
    * @param level the level name
    */
   public static void setLogLevel(String level) {
-    NativeLibraries.ensureLoaded();
+    NativeLibraries.ensureJniLoaded();
     NativeXbbg.setLogLevel(level);
   }
 
   /**
-   * Returns the native log level.
+   * Returns the native log level. Needs no Bloomberg runtime.
    *
    * @return the level name
    */
   public static String getLogLevel() {
-    NativeLibraries.ensureLoaded();
+    NativeLibraries.ensureJniLoaded();
     return NativeXbbg.getLogLevel();
   }
 

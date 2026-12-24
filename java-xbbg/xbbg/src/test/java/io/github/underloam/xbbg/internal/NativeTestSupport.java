@@ -1,5 +1,7 @@
 package io.github.underloam.xbbg.internal;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import java.util.concurrent.CompletableFuture;
 import java.util.function.LongConsumer;
 import org.junit.jupiter.api.Assumptions;
@@ -8,8 +10,9 @@ import org.junit.jupiter.api.Assumptions;
  * Test-only natives of a {@code --features test-support} build of {@code xbbg_jni}: fixture methods
  * routed by prefix ({@code core.*}, {@code requests.*}, {@code recipes.*}, {@code fixture.*}).
  *
- * <p>Native tests call {@link #assumeAvailable()} first: without staged test-support natives they
- * are skipped, unless {@code -Dxbbg.requireNatives=true}, which turns the skip into a failure.
+ * <p>Tests that use the fixtures or a Bloomberg runtime call {@link #assumeAvailable()} first;
+ * tests that need neither call {@link #assumeStaged}. Without the natives they need they are
+ * skipped, unless {@code -Dxbbg.requireNatives=true}, which turns the skip into a failure.
  */
 public final class NativeTestSupport {
   /** System property that makes missing natives a test failure instead of a skip. */
@@ -47,6 +50,26 @@ public final class NativeTestSupport {
           "test-support natives are required but unavailable: " + reason, reason);
     }
     Assumptions.assumeTrue(false, "test-support natives unavailable: " + reason);
+  }
+
+  /**
+   * Skips the calling test when a bundled library is not staged for this platform, or fails it when
+   * {@code -Dxbbg.requireNatives=true}. Any build of the library will do, and no Bloomberg runtime
+   * is needed.
+   *
+   * @param library the library base name, for example {@code xbbg_jni}
+   */
+  public static void assumeStaged(String library) {
+    String resource =
+        "/io/github/underloam/xbbg/native/"
+            + Platform.current().id()
+            + "/"
+            + System.mapLibraryName(library);
+    boolean staged = NativeTestSupport.class.getResource(resource) != null;
+    if (Boolean.getBoolean(REQUIRE_PROPERTY)) {
+      assertTrue(staged, "the jar has no " + resource);
+    }
+    Assumptions.assumeTrue(staged, library + " is not staged for this platform");
   }
 
   /**

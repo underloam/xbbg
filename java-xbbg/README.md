@@ -28,8 +28,9 @@ engine through JNI.
 | `io.github.underloam:xbbg` | 8+ | The full API. Native libraries for Windows x64, Linux x64 (glibc 2.28+) and macOS arm64 are bundled in the jar; no runtime dependencies. |
 | `io.github.underloam:xbbg-jdk17` | 17+ | Optional add-on: `Flow` publishers, sealed types for pattern matching, Arrow Java interop, virtual-thread callbacks. |
 
-You still need Bloomberg access (a Terminal, B-PIPE or SAPI) and the Bloomberg runtime library,
-which xbbg never bundles (see [the Bloomberg runtime](#the-bloomberg-runtime)).
+Requests and subscriptions need Bloomberg access (a Terminal, B-PIPE or SAPI) and the Bloomberg
+runtime library, which xbbg never bundles. The `Ext` helpers and everything else that never calls
+Bloomberg work without either (see [the Bloomberg runtime](#the-bloomberg-runtime)).
 
 ## Install
 
@@ -193,8 +194,13 @@ try (Subscription sub = Xbbg.await(Blp.subscribe("AAPL US Equity", "LAST_PRICE",
 ## The Bloomberg runtime
 
 xbbg never bundles the Bloomberg runtime library (`blpapi3_64.dll`, or `libblpapi3_64.so` on Linux
-and macOS). Its own native library (`xbbg_jni`) does not link it either: it loads first, then finds
-and loads the runtime at run time (`NativeXbbg.loadSdk`) with the one search order every xbbg host
+and macOS), and its own native library (`xbbg_jni`) does not link it. The runtime loads when
+something first needs it: connecting an engine, which every `Blp` function does on first use, or
+`Xbbg.sdkVersion()`. Everything else works on a machine without one: the `Ext` and `AuctionFields`
+helpers, `Xbbg.nativeVersion()`, the log level, options and configuration, `Table` and
+`BlpapiSdk`. To check for a usable runtime without connecting, call `Xbbg.sdkVersion()`.
+
+`xbbg_jni` finds the runtime (`NativeXbbg.loadSdk`) with the one search order every xbbg host
 shares. The first runtime that opens wins; one that cannot be opened or is too old (it lacks a
 function xbbg calls) is skipped and the next candidate is tried:
 
@@ -216,7 +222,8 @@ function xbbg calls) is skipped and the next candidate is tried:
 An explicit path (step 1) is authoritative: when it holds no usable runtime, nothing else is tried,
 nothing is downloaded, and `BlpapiNotFoundException` names it and why. Otherwise, when nothing
 loads, `BlpapiNotFoundException` lists every candidate that was refused and why, naming the
-functions an old runtime lacks.
+functions an old runtime lacks. `Xbbg.setSdkPath` and `Xbbg.setSdkSource` can be called until a
+runtime has loaded, so also after a failed attempt.
 
 Provisioning only happens when a source is configured, and only when nothing local was found. A
 source is a Python package index, a conda channel, or one package file:
@@ -344,8 +351,10 @@ From `java-xbbg/`:
   `~/.m2/toolchains.xml` (or `-t <file>`); `xbbg-jdk17` always tests on a 17+ toolchain.
   `actions/setup-java` registers major versions (`8`, `11`, ...).
 - Native tests need staged natives (`stage --features test-support`) and the Bloomberg runtime
-  (Terminal install, `BLPAPI_LIB_DIR`, `BLPAPI_ROOT`, ...). Without natives they skip;
-  `-Dxbbg.requireNatives=true` also fails the build early when this host's natives are missing.
+  (Terminal install, `BLPAPI_LIB_DIR`, `BLPAPI_ROOT`, ...). Without them they skip;
+  `-Dxbbg.requireNatives=true` makes them fail instead, and fails the build early when this
+  host's natives are missing. `WithoutRuntimeNativeTest` and most `ext` and `sdk` tests need no
+  runtime and accept any staged natives, such as those of a published jar.
 - `-Dxbbg.natives.dir=<dir>` reads natives from elsewhere; `-Dxbbg.target=<name>` changes the
   output directory name (parallel builds in one checkout).
 - Live Bloomberg tests (`@Tag("live")`) are excluded; run them with
@@ -404,9 +413,10 @@ futures and exceptions, callbacks whose outcome is routed to another future).
 
 `consumers/maven` and `consumers/gradle` (Gradle 9, Kotlin DSL) resolve the jar from a file
 repository like an application would, then run `consumers/src/consumer/Main.java`: it extracts
-and loads the natives and prints `Xbbg.version()`, `Xbbg.nativeVersion()` and the Bloomberg
-runtime version. With `consumer.blpapiArtifact` it first provisions the Bloomberg runtime from a
-local wheel or conda package through `xbbg_sdk_jni` and loads that runtime.
+and loads the natives and prints `Xbbg.version()` and `Xbbg.nativeVersion()`, which must work
+before there is any Bloomberg runtime, and then the runtime's version. With
+`consumer.blpapiArtifact` it provisions that runtime from a local wheel or conda package through
+`xbbg_sdk_jni` before loading it.
 
 ```bash
 # 1. publish the build to a file repository (no ~/.m2 install)

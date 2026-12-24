@@ -4,8 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.underloam.xbbg.ext.Ext;
 import io.github.underloam.xbbg.internal.ArrowIpcSchema;
 import io.github.underloam.xbbg.internal.BlpapiLocator;
+import io.github.underloam.xbbg.internal.FreshJvm;
 import io.github.underloam.xbbg.internal.Hashes;
 import io.github.underloam.xbbg.internal.JsonValue;
 import io.github.underloam.xbbg.internal.NativeLibraries;
@@ -14,15 +16,14 @@ import io.github.underloam.xbbg.internal.Platform;
 import io.github.underloam.xbbg.internal.ResultKind;
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Properties;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -80,31 +81,13 @@ class NativeCoreIntegrationTest {
   @Test
   void aRefusedExplicitRuntimeNeverConsultsAConfiguredSource(@TempDir Path scratch)
       throws Exception {
-    // Runtime loading is process-wide, so each case needs a fresh JVM, even after a failure.
     for (String mode : new String[] {"setter", "property"}) {
-      Path output = scratch.resolve(mode + ".log");
-      String java = Paths.get(System.getProperty("java.home"), "bin", "java").toString();
-      String classpath =
-          System.getProperty("surefire.test.class.path", System.getProperty("java.class.path"));
-      Process process =
-          new ProcessBuilder(
-                  java,
-                  "-cp",
-                  classpath,
-                  "-Dxbbg.cache.dir=" + scratch.resolve(mode),
-                  ExplicitRuntimeProbe.class.getName(),
-                  mode,
-                  scratch.toString())
-              .redirectErrorStream(true)
-              .redirectOutput(output.toFile())
-              .start();
-      try {
-        assertTrue(process.waitFor(30, TimeUnit.SECONDS), "runtime load timed out: " + mode);
-        String diagnostics = new String(Files.readAllBytes(output), StandardCharsets.UTF_8);
-        assertEquals(0, process.exitValue(), diagnostics);
-      } finally {
-        process.destroyForcibly();
-      }
+      FreshJvm.run(
+          ExplicitRuntimeProbe.class,
+          scratch.resolve(mode),
+          Collections.<String>emptyList(),
+          mode,
+          scratch.toString());
     }
   }
 
@@ -127,6 +110,34 @@ class NativeCoreIntegrationTest {
           throw new AssertionError("a refused runtime must leave the loader unloaded");
         }
       }
+    }
+  }
+
+  @Test
+  void aRuntimeCanStillBeSetAfterAHelperAndAFailedLoad(@TempDir Path scratch) throws Exception {
+    FreshJvm.run(
+        LateRuntimeProbe.class,
+        scratch.resolve("cache"),
+        Collections.<String>emptyList(),
+        scratch.toString(),
+        NativeLibraries.loadedBlpapi().toString());
+  }
+
+  /** A fresh process that loads only {@code xbbg_jni} first; the parent JVM has a runtime. */
+  public static final class LateRuntimeProbe {
+    public static void main(String[] args) {
+      Path empty = Paths.get(args[0]);
+      Path runtime = Paths.get(args[1]);
+      assertEquals("ES", Ext.parseTicker("ES1 Index").prefix());
+      Xbbg.setSdkPath(empty);
+      assertThrows(BlpapiNotFoundException.class, Xbbg::sdkVersion);
+
+      Xbbg.setSdkPath(runtime);
+      assertTrue(Xbbg.sdkVersion().matches("\\d+\\.\\d+\\.\\d+\\.\\d+"), Xbbg.sdkVersion());
+      assertTrue(NativeLibraries.isLoaded());
+      assertEquals(runtime, NativeLibraries.loadedBlpapi());
+      assertThrows(IllegalStateException.class, () -> Xbbg.setSdkPath(empty));
+      assertEquals("ES", Ext.parseTicker("ES1 Index").prefix());
     }
   }
 

@@ -16,7 +16,7 @@ import java.util.Optional;
 /**
  * Synchronous, engine-free utilities: the {@code @xbbg/core} {@code ext} namespace with the same
  * function names. Every call runs in the native library (loading it on first use) and returns
- * quickly; nothing touches Bloomberg.
+ * quickly; nothing touches Bloomberg or needs its runtime.
  *
  * <p>Rejected input throws {@link IllegalArgumentException} with the native message; a {@code null}
  * required argument throws {@link NullPointerException}. Lists and maps are unmodifiable; maps keep

@@ -18,8 +18,12 @@ import java.util.concurrent.Executor;
  * Library-wide entry points: versions, logging, Bloomberg runtime discovery, the configured engine
  * shared by the {@link Blp} functions, and helpers for futures.
  *
- * <p>Native libraries load on the first call that needs them. The Bloomberg runtime (blpapi) is
- * loaded at run time, by the search order every xbbg host shares: {@link #setSdkPath(Path)} or
+ * <p>xbbg's own native library loads on the first call that needs it. The Bloomberg runtime
+ * (blpapi) loads only when an engine connects or {@link #sdkVersion()} asks for it; everything
+ * else, such as the {@link io.github.underloam.xbbg.ext.Ext} helpers, the log level and {@link
+ * #nativeVersion()}, works on a machine without one.
+ *
+ * <p>The runtime is found by the search order every xbbg host shares: {@link #setSdkPath(Path)} or
  * {@code -Dxbbg.blpapi.path}; {@code BLPAPI_LIB_DIR}; {@code BLPAPI_ROOT}; {@code
  * XBBG_DEV_SDK_ROOT}; a Bloomberg Terminal (DAPI) install; the operating system's library search
  * path variables; a runtime provisioned into the xbbg cache; and finally a download from {@link
@@ -44,7 +48,7 @@ public final class Xbbg {
   }
 
   /**
-   * Returns the version of the loaded native engine library. Loads the natives.
+   * Returns the version of xbbg's native engine library. Needs no Bloomberg runtime.
    *
    * @return the native crate version
    */
@@ -53,16 +57,19 @@ public final class Xbbg {
   }
 
   /**
-   * Returns the version of the loaded Bloomberg runtime. Loads the natives.
+   * Returns the version of the Bloomberg runtime, loading it first: a way to check for a usable
+   * runtime without connecting.
    *
    * @return {@code major.minor.patch.build}
+   * @throws BlpapiNotFoundException if no usable runtime was found or provisioned
    */
   public static String sdkVersion() {
     return NativeBridge.sdkVersion();
   }
 
   /**
-   * Sets the level of xbbg's native log (written to stderr; default {@code WARN}).
+   * Sets the level of xbbg's native log (written to stderr; default {@code WARN}). Needs no
+   * Bloomberg runtime.
    *
    * @param level the level
    */
@@ -71,7 +78,7 @@ public final class Xbbg {
   }
 
   /**
-   * Returns the level of xbbg's native log.
+   * Returns the level of xbbg's native log. Needs no Bloomberg runtime.
    *
    * @return the level
    */
@@ -86,7 +93,7 @@ public final class Xbbg {
    * BlpapiNotFoundException}. Must be called before the runtime loads.
    *
    * @param path the library file or directory, or {@code null} to clear the setting
-   * @throws IllegalStateException if the natives are already loaded
+   * @throws IllegalStateException if the runtime is already loaded
    */
   public static void setSdkPath(Path path) {
     NativeLibraries.setSdkPath(path);
@@ -94,10 +101,10 @@ public final class Xbbg {
 
   /**
    * Sets where to download a Bloomberg runtime from when none is found locally (it is cached and
-   * reused). Must be called before the natives load.
+   * reused). Must be called before the runtime loads.
    *
    * @param source the source, or {@code null} to clear the setting
-   * @throws IllegalStateException if the natives are already loaded
+   * @throws IllegalStateException if the runtime is already loaded
    */
   public static void setSdkSource(BlpapiSource source) {
     NativeLibraries.setSdkSource(source);

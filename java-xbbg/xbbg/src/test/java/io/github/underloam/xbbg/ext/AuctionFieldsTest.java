@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 class AuctionFieldsTest {
   @BeforeAll
   static void natives() {
-    NativeTestSupport.assumeAvailable();
+    NativeTestSupport.assumeStaged("xbbg_jni");
   }
 
   @Test

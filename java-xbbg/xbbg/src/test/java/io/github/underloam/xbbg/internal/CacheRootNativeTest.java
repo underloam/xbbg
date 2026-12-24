@@ -1,7 +1,6 @@
 package io.github.underloam.xbbg.internal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Path;
 import org.junit.jupiter.api.Assumptions;
@@ -15,16 +14,7 @@ import org.junit.jupiter.api.Test;
 class CacheRootNativeTest {
   @BeforeAll
   static void requireProvisioner() {
-    String resource =
-        "/io/github/underloam/xbbg/native/"
-            + Platform.current().id()
-            + "/"
-            + System.mapLibraryName("xbbg_sdk_jni");
-    boolean present = CacheRootNativeTest.class.getResource(resource) != null;
-    if (Boolean.getBoolean(NativeTestSupport.REQUIRE_PROPERTY)) {
-      assertTrue(present, "the jar has no " + resource);
-    }
-    Assumptions.assumeTrue(present, "xbbg_sdk_jni is not staged for this platform");
+    NativeTestSupport.assumeStaged("xbbg_sdk_jni");
   }
 
   @Test

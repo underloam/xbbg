@@ -11,8 +11,8 @@ import java.util.Optional;
  * Stream-valid auction field groups and imbalance codes, from the native shared definition (the
  * {@code @xbbg/core} {@code AuctionFields} object and {@code imbalanceSide} function).
  *
- * <p>The groups load from the native library on first use; a failed load (for example, no Bloomberg
- * runtime yet) is not remembered, so a later call can succeed. Every list is unmodifiable.
+ * <p>The groups load from the native library on first use and need no Bloomberg runtime. A failed
+ * load is not remembered, so a later call can succeed. Every list is unmodifiable.
  */
 public final class AuctionFields {
   private static volatile Groups groups;

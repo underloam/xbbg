@@ -26,7 +26,7 @@ import org.junit.jupiter.api.function.Executable;
 class ExtTest {
   @BeforeAll
   static void natives() {
-    NativeTestSupport.assumeAvailable();
+    NativeTestSupport.assumeStaged("xbbg_jni");
   }
 
   private static void assertRejected(String message, Executable call) {
@@ -78,6 +78,8 @@ class ExtTest {
 
   @Test
   void pivotToWideAndIsLongFormatReadIpcStreams() {
+    // The long table is a test-support fixture.
+    NativeTestSupport.assumeAvailable();
     for (String key : Arrays.asList("ticker", "security")) {
       byte[] longTable =
           (byte[])

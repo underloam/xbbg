@@ -29,15 +29,19 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
- * Loads {@code xbbg_jni} and the Bloomberg runtime it uses at run time, once per JVM.
+ * Loads {@code xbbg_jni} and the Bloomberg runtime it uses at run time, each once per JVM.
  *
- * <p>{@link #ensureLoaded()} detects the platform, extracts the bundled natives into {@code
+ * <p>{@link #ensureJniLoaded()} detects the platform, extracts the bundled natives into {@code
  * <cache>/jvm/<version>-<sha12>/<platform>/}, loads {@code xbbg_jni} by absolute path (it does not
- * link Bloomberg, so it loads on any machine) and checks the ABI handshake. It then asks {@code
- * xbbg_jni} to find and load blpapi ({@code NativeXbbg.loadSdk}: the one search order every xbbg
- * host shares, see {@link BlpapiLocator}) and, when that finds nothing and a source is configured,
- * provisions a runtime and asks again. Finally it registers a shutdown hook. A failure is not
- * cached: a later call (for example after {@code Xbbg.setSdkPath}) tries again.
+ * link Bloomberg, so it loads on any machine) and checks the ABI handshake. Calls that never reach
+ * Bloomberg need no more than that.
+ *
+ * <p>{@link #ensureLoaded()} does the same and then asks {@code xbbg_jni} to find and load blpapi
+ * ({@code NativeXbbg.loadSdk}: the one search order every xbbg host shares, see {@link
+ * BlpapiLocator}) and, when that finds nothing and a source is configured, provisions a runtime and
+ * asks again. Finally it registers a shutdown hook.
+ *
+ * <p>A failure is not cached: a later call (for example after {@code Xbbg.setSdkPath}) tries again.
  *
  * <p>A provisioning download runs without the load lock and completes on the default callback
  * executor, so neither the settings nor a busy user callback executor wait for it, and concurrent
@@ -56,8 +60,12 @@ public final class NativeLibraries {
   /** Guards extraction; separate from the load lock so provisioning never waits on it. */
   private static final Object EXTRACT_LOCK = new Object();
 
+  /** Whether {@code xbbg_jni} is loaded, with or without a Bloomberg runtime. */
+  private static volatile boolean jniLoaded;
+
+  /** Whether {@code xbbg_jni} and a Bloomberg runtime are loaded. */
   private static volatile boolean loaded;
-  private static boolean engineLoaded;
+
   private static volatile Path sdkPath;
   private static volatile BlpapiSource sdkSource;
   private static volatile Path loadedBlpapi;
@@ -69,10 +77,27 @@ public final class NativeLibraries {
   private NativeLibraries() {}
 
   /**
-   * Loads the natives unless already loaded. When a runtime must be provisioned, the calling thread
-   * waits for the download without holding the load lock (concurrent callers share it), then loads
-   * it unless {@code setSdkPath} or {@code setSdkSource} changed the settings meanwhile, in which
-   * case the search starts again with the new settings.
+   * Loads {@code xbbg_jni} unless already loaded, without looking for a Bloomberg runtime. This is
+   * enough only for native methods whose Rust code never calls the Bloomberg SDK: an SDK call
+   * without a loaded runtime panics.
+   *
+   * @throws UnsatisfiedLinkError if the platform is unsupported, the jar has no natives for it, or
+   *     {@code xbbg_jni} cannot be loaded
+   */
+  static void ensureJniLoaded() {
+    if (jniLoaded) {
+      return;
+    }
+    synchronized (NativeLibraries.class) {
+      loadJni();
+    }
+  }
+
+  /**
+   * Loads {@code xbbg_jni} and a Bloomberg runtime unless already loaded. When a runtime must be
+   * provisioned, the calling thread waits for the download without holding the load lock
+   * (concurrent callers share it), then loads it unless {@code setSdkPath} or {@code setSdkSource}
+   * changed the settings meanwhile, in which case the search starts again with the new settings.
    *
    * @throws UnsatisfiedLinkError if the platform is unsupported, the jar has no natives for it, or
    *     a library cannot be loaded
@@ -89,8 +114,7 @@ public final class NativeLibraries {
           return;
         }
         Path cache = cacheRoot();
-        bundled();
-        loadEngine();
+        loadJni();
         BlpapiLocator locator = BlpapiLocator.forCurrentProcess(sdkPath, cache);
         List<BlpapiLocator.Rejection> rejected = new ArrayList<BlpapiLocator.Rejection>();
         Path blpapi = loadRuntime(locator, rejected);
@@ -138,7 +162,8 @@ public final class NativeLibraries {
   }
 
   /**
-   * Whether the natives are loaded.
+   * Whether a Bloomberg runtime is loaded. {@code xbbg_jni} alone does not count: until a runtime
+   * loads, its location and source can still be set.
    *
    * @return {@code true} after a successful {@link #ensureLoaded()}
    */
@@ -149,7 +174,7 @@ public final class NativeLibraries {
   /**
    * Returns the Bloomberg runtime library that was loaded.
    *
-   * @return the library path, or {@code null} before loading
+   * @return the library path, or {@code null} before a runtime loads
    */
   public static Path loadedBlpapi() {
     return loadedBlpapi;
@@ -159,7 +184,7 @@ public final class NativeLibraries {
    * Sets the explicit Bloomberg runtime location (a library file or a directory).
    *
    * @param path the location, or {@code null} to clear it
-   * @throws IllegalStateException if the natives are already loaded
+   * @throws IllegalStateException if a runtime is already loaded
    */
   public static void setSdkPath(Path path) {
     synchronized (NativeLibraries.class) {
@@ -184,7 +209,7 @@ public final class NativeLibraries {
    * Sets the source to provision a Bloomberg runtime from when none is found locally.
    *
    * @param source the source, or {@code null} to clear it
-   * @throws IllegalStateException if the natives are already loaded
+   * @throws IllegalStateException if a runtime is already loaded
    */
   public static void setSdkSource(BlpapiSource source) {
     synchronized (NativeLibraries.class) {
@@ -440,12 +465,9 @@ public final class NativeLibraries {
     return new BundledNatives(platform, properties, directory);
   }
 
-  /**
-   * Loads {@code xbbg_jni} and checks its ABI, once; call with the lock held. The library does not
-   * link Bloomberg, so this needs no runtime.
-   */
-  private static void loadEngine() {
-    if (engineLoaded) {
+  /** Loads {@code xbbg_jni} and checks its ABI, once; call with the lock held. */
+  private static void loadJni() {
+    if (jniLoaded) {
       return;
     }
     Path xbbgJni = extractBundled("xbbg_jni");
@@ -460,7 +482,7 @@ public final class NativeLibraries {
       throw new UnsatisfiedLinkError(
           "stale xbbg_jni at " + xbbgJni + ": native ABI " + abi + ", this jar needs ABI " + ABI);
     }
-    engineLoaded = true;
+    jniLoaded = true;
   }
 
   /**

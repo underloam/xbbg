@@ -12,7 +12,8 @@ import java.nio.file.Paths;
  * consumer projects next to this directory and run on Java 8 through 25.
  *
  * <p>It resolves the jar like any application would, extracts and loads the bundled natives, and
- * reports the versions. System properties:
+ * reports the versions: first xbbg's own, which must work before there is any Bloomberg runtime,
+ * then the runtime's. System properties:
  *
  * <ul>
  *   <li>{@code consumer.blpapiArtifact}: a local Bloomberg wheel or conda package; the Bloomberg
@@ -34,6 +35,8 @@ public final class Main {
     System.out.println("java.version=" + System.getProperty("java.version"));
     String version = Xbbg.version();
     System.out.println("xbbg.version=" + version);
+    String nativeVersion = Xbbg.nativeVersion();
+    System.out.println("xbbg.nativeVersion=" + nativeVersion);
 
     String artifact = setting("consumer.blpapiArtifact");
     if (artifact != null) {
@@ -58,8 +61,6 @@ public final class Main {
       Xbbg.setSdkPath(provisioned.libraryPath());
     }
 
-    String nativeVersion = Xbbg.nativeVersion();
-    System.out.println("xbbg.nativeVersion=" + nativeVersion);
     System.out.println("blpapi.runtime=" + Xbbg.sdkVersion());
     expect("consumer.expectVersion", version);
     expect("consumer.expectNativeVersion", nativeVersion);
