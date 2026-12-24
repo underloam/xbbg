@@ -23,8 +23,8 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
-from xbbg._core import ext_plan_etf_inav, ext_validated_inav_tickers
 from xbbg._dates import DateLike, _fmt_date
+from xbbg._native import _core
 from xbbg.ext._utils import _call_native_recipe, _syncify
 
 if TYPE_CHECKING:
@@ -136,14 +136,14 @@ async def asubscribe_etf_inav(
     """
     # Trimming, emptiness and duplicate checks run natively on the raw inputs.
     raw_etfs = [etfs] if isinstance(etfs, str) else [str(value) for value in etfs]
-    etf_list = ext_plan_etf_inav(raw_etfs)
+    etf_list = _core.ext_plan_etf_inav(raw_etfs)
 
     table = await _call_native_recipe(
         "recipe_etf_nav_relationships",
         etf_list,
         backend="native",
     )
-    inav_tickers = ext_validated_inav_tickers(etf_list, table)
+    inav_tickers = _core.ext_validated_inav_tickers(etf_list, table)
 
     from xbbg import blp
 

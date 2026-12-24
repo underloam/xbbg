@@ -12,6 +12,7 @@ from pydantic import BaseModel
 from . import _ext_schemas as schemas
 from ._bql import build_query
 from ._defs_gen import CDX_INFO_FIELDS, CDX_PRICING_FIELDS, CDX_RISK_FIELDS
+from ._native import native_helpers
 from ._runtime import make_tool
 from .chart_spec import create_chart_spec
 from .options import BloombergToolsOptions, resolve_options
@@ -110,8 +111,7 @@ def _exchange_info(value: Mapping[str, Any]) -> dict[str, Any]:
 
 
 async def _ticker(input: BaseModel, options: BloombergToolsOptions) -> Any:
-    from xbbg import _core
-
+    _core = native_helpers()
     operation, arguments = _arguments(input)
     if operation == "parse_ticker":
         prefix, index, asset, exchange = _core.ext_parse_ticker(**arguments)
@@ -129,8 +129,7 @@ async def _ticker(input: BaseModel, options: BloombergToolsOptions) -> Any:
 
 
 async def _futures(input: BaseModel, options: BloombergToolsOptions) -> Any:
-    from xbbg import _core
-
+    _core = native_helpers()
     operation, arguments = _arguments(input)
     if operation == "build_futures_ticker":
         arguments["year"] = str(arguments["year"])
@@ -165,8 +164,7 @@ async def _cdx(input: BaseModel, options: BloombergToolsOptions) -> Any:
             raise ValueError(f"{operation} requires {len(fields)} fields, exceeding max_fields={options.max_fields}")
         return await recipe(**arguments, backend="native", validate_fields=options.validate_fields)
 
-    from xbbg import _core
-
+    _core = native_helpers()
     if operation == "parse_cdx_ticker":
         index, series, tenor, asset, is_generic, series_num = _core.ext_parse_cdx_ticker(**arguments)
         return {
@@ -186,8 +184,7 @@ async def _cdx(input: BaseModel, options: BloombergToolsOptions) -> Any:
 
 
 async def _currency(input: BaseModel, options: BloombergToolsOptions) -> Any:
-    from xbbg import _core
-
+    _core = native_helpers()
     operation, arguments = _arguments(input)
     if operation == "build_fx_pair":
         pair, factor, source, target = _core.ext_build_fx_pair(**arguments)
@@ -209,8 +206,7 @@ async def _chart_spec(input: BaseModel, options: BloombergToolsOptions) -> dict[
 
 
 async def _market_session(input: BaseModel, options: BloombergToolsOptions) -> Any:
-    from xbbg import _core
-
+    _core = native_helpers()
     operation, arguments = _arguments(input)
     if operation == "derive_sessions":
         return {name: _time_range(value) for name, value in _core.ext_derive_sessions(**arguments).items()}
@@ -255,14 +251,11 @@ async def _market_session(input: BaseModel, options: BloombergToolsOptions) -> A
 
 
 async def _yas_overrides(input: BaseModel, options: BloombergToolsOptions) -> list[dict[str, str]]:
-    from xbbg import _core
-
-    return _pairs(_core.ext_build_yas_overrides(**input.model_dump()))
+    return _pairs(native_helpers().ext_build_yas_overrides(**input.model_dump()))
 
 
 async def _constants(input: BaseModel, options: BloombergToolsOptions) -> Any:
-    from xbbg import _core
-
+    _core = native_helpers()
     operation, arguments = _arguments(input)
     if operation == "parse_date":
         return list(_core.ext_parse_date(**arguments))
@@ -286,8 +279,7 @@ async def _constants(input: BaseModel, options: BloombergToolsOptions) -> Any:
 
 
 async def _columns(input: BaseModel, options: BloombergToolsOptions) -> list[dict[str, str]]:
-    from xbbg import _core
-
+    _core = native_helpers()
     operation, arguments = _arguments(input)
     if operation == "rename_dividend_columns":
         return _pairs(_core.ext_rename_dividend_columns(**arguments))
@@ -300,10 +292,8 @@ async def _columns(input: BaseModel, options: BloombergToolsOptions) -> list[dic
 
 
 async def _calculate(input: BaseModel, options: BloombergToolsOptions) -> list[float | None]:
-    from xbbg import _core
-
     _, arguments = _arguments(input)
-    return _core.ext_calculate_level_percentages(**arguments)
+    return native_helpers().ext_calculate_level_percentages(**arguments)
 
 
 Handler = Callable[[BaseModel, BloombergToolsOptions], Awaitable[Any]]

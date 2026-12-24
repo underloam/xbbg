@@ -284,6 +284,7 @@ name = "Native-adjacent adapters never depend on high-level APIs"
 type = "forbidden"
 source_modules = [
   "xbbg._core_guard",
+  "xbbg._native",
   "xbbg._sdk",
   "xbbg.sdk",
   "xbbg._exports",

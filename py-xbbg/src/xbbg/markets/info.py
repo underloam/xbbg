@@ -5,7 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
-from xbbg import _core, _engine, _sync
+from xbbg import _engine, _sync
+from xbbg._native import _core
 from xbbg.markets.bloomberg import fetch_exchange_info
 
 if TYPE_CHECKING:

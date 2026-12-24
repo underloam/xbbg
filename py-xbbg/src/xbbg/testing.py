@@ -9,19 +9,8 @@ from types import MappingProxyType
 from typing import Any
 
 from . import _engine, blp
+from ._native import _core
 from .backend import _convert_result_backend
-
-
-def _arrow_table_class():
-    from xbbg._core import ArrowTable
-
-    return ArrowTable
-
-
-def _arrow_record_batch_class():
-    from xbbg._core import ArrowRecordBatch
-
-    return ArrowRecordBatch
 
 
 def _require_blpapi():
@@ -174,10 +163,9 @@ def _rows_from_operation(operation: str, data: Any) -> list[dict[str, Any]]:
 
 
 def _table_from_rows(rows: Sequence[Mapping[str, Any]]) -> Any:
-    table_cls = _arrow_table_class()
     if not rows:
-        return table_cls.empty([])
-    return table_cls.from_pylist([dict(row) for row in rows])
+        return _core.ArrowTable.empty([])
+    return _core.ArrowTable.from_pylist([dict(row) for row in rows])
 
 
 @dataclass(slots=True)
@@ -246,12 +234,7 @@ def create_mock_response(
     ``service_xml`` (or a ``blpapi.Service`` passed as ``service``) also builds a
     TestUtil ``blpapi`` event in ``MockResponse.event``; that requires ``blpapi``.
     """
-    from xbbg import _core
-
-    if isinstance(service, str):
-        service_name = service
-    else:
-        service_name = service.name()
+    service_name = service if isinstance(service, str) else service.name()
     rows = _rows_from_operation(operation, data)
     schema_metadata = _core._encode_result_diagnostics(
         eid_data=eid_data,
@@ -296,11 +279,9 @@ def create_mock_response(
 def _coerce_mock_table(value: MockResponse | Any | Sequence[Mapping[str, Any]]) -> Any:
     if isinstance(value, MockResponse):
         return value.table
-    table_cls = _arrow_table_class()
-    batch_cls = _arrow_record_batch_class()
-    if isinstance(value, table_cls):
+    if isinstance(value, _core.ArrowTable):
         return value
-    if isinstance(value, batch_cls):
+    if isinstance(value, _core.ArrowRecordBatch):
         return value.to_table()
     if isinstance(value, Sequence) and not isinstance(value, (str, bytes, bytearray)):
         return _table_from_rows(value)
@@ -401,7 +382,7 @@ class mock_engine:
         self._record(params_dict, served=True)
         batch = next(iter(table.to_batches()), None)
         if batch is None:
-            batch = _arrow_table_class().empty([]).to_batches()[0]
+            batch = _core.ArrowTable.empty([]).to_batches()[0]
 
         if context.params.on_delayed == "warn":
             blp._warn_delayed_data(table)

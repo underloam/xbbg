@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from xbbg import _core
+from xbbg._native import _core
 from xbbg.markets.bloomberg import _SESSION_NAMES, ExchangeInfo, _exchange_info_from_native
 
 

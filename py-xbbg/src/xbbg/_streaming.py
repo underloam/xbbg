@@ -19,7 +19,8 @@ import threading
 from typing import Any, TypeAlias
 import warnings
 
-from . import _core, _engine, _request_options, _sync, backend as _backend
+from . import _engine, _request_options, _sync, backend as _backend
+from ._native import _core
 from .backend import Backend
 from .exceptions import _warn_at_user_frame
 from .services import Service

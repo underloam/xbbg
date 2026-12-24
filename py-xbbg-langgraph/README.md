@@ -110,7 +110,7 @@ graph = builder.compile()
 | Live snapshots | `xbbg_stream_snapshot`, `xbbg_mktbar_snapshot`, `xbbg_depth_snapshot` |
 | Helpers | `xbbg_ext_ticker`, `xbbg_ext_futures`, `xbbg_ext_cdx`, `xbbg_ext_currency`, `xbbg_ext_bql_builder`, `xbbg_ext_market_session`, `xbbg_ext_yas_overrides`, `xbbg_ext_constants`, `xbbg_ext_columns`, `xbbg_ext_calculate`, `xbbg_ext_chart_spec` |
 
-`xbbg_ext_chart_spec` converts rows from a data tool into a Vega-Lite specification that a frontend can render.
+The helpers compute locally and need neither Bloomberg access nor, with xbbg releases after 1.9, its runtime library, except the `cdx_info`, `cdx_pricing` and `cdx_risk` operations of `xbbg_ext_cdx`. `xbbg_ext_chart_spec` converts rows from a data tool into a Vega-Lite specification that a frontend can render.
 
 ## Engine ownership and limits
 

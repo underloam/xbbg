@@ -10,8 +10,9 @@ that extension, so in a source checkout the extension's build commit is compared
 the checkout's ``HEAD`` instead.
 
 The finder also loads the Bloomberg runtime right after the extension imports (the extension
-itself links no Bloomberg code, so it always imports), so ``import xbbg`` itself never touches
-the SDK and a missing runtime surfaces as one ``ImportError`` with the search help.
+itself links no Bloomberg code, so it always imports), so a missing runtime surfaces as one
+``ImportError`` with the search help. Code that never calls Bloomberg takes the same extension
+from ``xbbg._native``, which loads no runtime, so importing xbbg and its modules never needs one.
 """
 
 from __future__ import annotations
@@ -38,25 +39,6 @@ _private_core_path: str | None = None
 
 CORE_MODULE = "xbbg._core"
 _PACKAGE_DIR = Path(__file__).resolve().parent
-_NATIVE_IMPORT_ERROR_MARKERS = (
-    "DLL load failed",
-    "cannot open shared object file",
-    "image not found",
-    "Library not loaded",
-)
-
-
-def is_native_import_error(error: ImportError) -> bool:
-    """Distinguish a missing native library from an outdated loaded extension."""
-    message = str(error)
-    native_loader_error = any(marker in message for marker in _NATIVE_IMPORT_ERROR_MARKERS) and (
-        "_core" in message or "xbbg" in message
-    )
-    # Missing helper names mean the extension loaded but is outdated. Callers
-    # must not silently replace those failures with an unavailable-core fallback.
-    return not message.startswith("cannot import name") and (
-        error.name == "xbbg._core" or "No module named 'xbbg._core'" in message or native_loader_error
-    )
 
 
 def install(distribution_version: str | None, *, load_runtime: Callable[[ModuleType], None]) -> None:
@@ -226,11 +208,12 @@ def peek_core() -> ModuleType | None:
 def import_without_runtime() -> ModuleType:
     """Load the verified ``xbbg._core`` without loading the Bloomberg runtime or publishing it.
 
-    ``get_sdk_info``, ``set_sdk_path``, ``provision_sdk``, ``installed_sdks``,
-    ``default_sdk_cache_dir`` and ``xbbg.sdk`` read SDK helpers from the extension when no
-    runtime is loaded yet. Loading the extension privately keeps ``sys.modules['xbbg._core']``
-    and ``xbbg._core`` unpublished until a runtime actually loads, so another thread importing
-    ``xbbg._core`` never observes a runtime-less extension.
+    ``xbbg._native`` shares it with every module that never calls Bloomberg, and ``get_sdk_info``,
+    ``set_sdk_path``, ``provision_sdk``, ``installed_sdks``, ``default_sdk_cache_dir`` and
+    ``xbbg.sdk`` read SDK helpers from it when no runtime is loaded yet. Loading the extension
+    privately keeps ``sys.modules['xbbg._core']`` and ``xbbg._core`` unpublished until a runtime
+    actually loads, so another thread importing ``xbbg._core`` never observes a runtime-less
+    extension.
     """
     existing = sys.modules.get(CORE_MODULE)
     if existing is not None and not getattr(getattr(existing, "__spec__", None), "_initializing", False):

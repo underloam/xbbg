@@ -10,13 +10,7 @@ from __future__ import annotations
 from collections.abc import AsyncGenerator, Generator, Mapping, Sequence
 from typing import TYPE_CHECKING, Any
 
-from xbbg._core import (
-    ext_auction_field_groups,
-    ext_auction_zero_price_fields,
-    ext_imbalance_side,
-    ext_plan_auction,
-    ext_validated_auction_venues,
-)
+from xbbg._native import _core
 from xbbg.exceptions import BlpValidationError
 from xbbg.ext._utils import _call_native_recipe, _syncify
 
@@ -35,7 +29,7 @@ class AUCTION:
     Y/N versus bool for IN_AUCTION_RT).
     """
 
-    _groups = ext_auction_field_groups()
+    _groups = _core.ext_auction_field_groups()
     IMBALANCE = tuple(_groups["imbalance"])
     INDICATIVE = tuple(_groups["indicative"])
     STATE = tuple(_groups["state"])
@@ -44,13 +38,13 @@ class AUCTION:
     COMPOSITE = tuple(_groups["composite"])
     QUOTES = tuple(_groups["quotes"])
     DEFAULT = tuple(_groups["default"])
-    ZERO_PRICE_FIELDS = tuple(ext_auction_zero_price_fields())
+    ZERO_PRICE_FIELDS = tuple(_core.ext_auction_zero_price_fields())
     del _groups
 
 
 def imbalance_side(code: str) -> str | None:
     """Normalize a Bloomberg imbalance code to buy, sell, none, or unknown (None)."""
-    return ext_imbalance_side(code)
+    return _core.ext_imbalance_side(code)
 
 
 def _as_list(values: str | Sequence[str]) -> list[str]:
@@ -106,7 +100,7 @@ async def aauction_snapshot(
 def _subscription_inputs(securities: str | Sequence[str], kwargs: Mapping[str, Any]) -> list[str]:
     """Plan the venue lookup: unique inputs in first-seen order, checked natively."""
     try:
-        return ext_plan_auction(_as_list(securities), "aliases" in kwargs)
+        return _core.ext_plan_auction(_as_list(securities), "aliases" in kwargs)
     except ValueError as exc:
         raise BlpValidationError(str(exc)) from None
 
@@ -114,7 +108,7 @@ def _subscription_inputs(securities: str | Sequence[str], kwargs: Mapping[str, A
 def _validated_venues(inputs: list[str], table: Any) -> dict[str, str]:
     """Validate the resolution table natively; map each venue topic to its input."""
     try:
-        return ext_validated_auction_venues(inputs, table)
+        return _core.ext_validated_auction_venues(inputs, table)
     except ValueError as exc:
         raise BlpValidationError(str(exc)) from None
 

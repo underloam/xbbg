@@ -95,7 +95,7 @@ layers = [
     "_runtime",
     "results",
     "options | chart_spec | _bql | instructions",
-    "_defs_gen",
+    "_native | _defs_gen",
 ]
 
 [[tool.importlinter.contracts]]

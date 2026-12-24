@@ -25,8 +25,8 @@ from datetime import datetime
 import narwhals.stable.v1 as nw
 
 from xbbg import _engine
-from xbbg._core import ext_parse_date
 from xbbg._dates import DateLike, _fmt_date, _normalize_to_datetime
+from xbbg._native import _core
 from xbbg.backend import _convert_result_backend
 from xbbg.ext._utils import _call_native_recipe, _native_recipe, _syncify
 
@@ -34,7 +34,7 @@ from xbbg.ext._utils import _call_native_recipe, _native_recipe, _syncify
 def _parse_date(dt: DateLike) -> datetime:
     """Parse a date-like value (str / date / datetime / pd.Timestamp) to datetime."""
     if isinstance(dt, str):
-        year, month, day = ext_parse_date(dt)
+        year, month, day = _core.ext_parse_date(dt)
         return datetime(year, month, day)
     if dt is None:
         raise ValueError("Cannot parse date: None")

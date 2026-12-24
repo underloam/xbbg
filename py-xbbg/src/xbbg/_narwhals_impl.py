@@ -15,6 +15,7 @@ from typing import Any, Literal, overload
 from narwhals._utils import Implementation, Version
 
 from xbbg._arrow import ensure_arrow_table, is_arrow_record_batch, is_arrow_table, native_schema
+from xbbg._native import _core
 from xbbg.backend import (
     Backend,
     _attach_xbbg_metadata_attrs,
@@ -23,18 +24,6 @@ from xbbg.backend import (
     _to_polars_frame,
     _to_pyarrow_table,
 )
-
-
-def _arrow_table_class() -> type[Any]:
-    from xbbg._core import ArrowTable
-
-    return ArrowTable
-
-
-def _arrow_record_batch_class() -> type[Any]:
-    from xbbg._core import ArrowRecordBatch
-
-    return ArrowRecordBatch
 
 
 def _native_namespace() -> ModuleType:
@@ -75,7 +64,7 @@ class XbbgNamespace:
         if how != "vertical":
             raise NotImplementedError("xbbg Narwhals plugin currently supports vertical concat only")
         tables = [item.native for item in items]
-        return XbbgDataFrame(_arrow_table_class().concat_tables(tables), version=self._version)
+        return XbbgDataFrame(_core.ArrowTable.concat_tables(tables), version=self._version)
 
 
 class XbbgDataFrame:

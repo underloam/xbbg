@@ -149,7 +149,7 @@ def _at_fork_child() -> None:
     _lock = threading.RLock()
     _forwarder = None
     atexit.unregister(_atexit_disable)
-    core = sys.modules.get("xbbg._core")
+    core = sys.modules.get("xbbg._native")
     if core is not None:
         reset = getattr(core, "_log_bridge_reset_after_fork", None)
         if reset is not None:
@@ -231,7 +231,8 @@ def enable_python_logging(*, queue_size: int = _DEFAULT_QUEUE_SIZE) -> None:
 
         # Importing _engine registers its atexit hook now, so the one registered
         # below runs first (atexit is last-in, first-out).
-        from . import _core, _engine  # noqa: F401
+        from . import _engine  # noqa: F401
+        from ._native import _core
 
         if logging.getLevelName(_TRACE_LEVEL) == f"Level {_TRACE_LEVEL}":
             logging.addLevelName(_TRACE_LEVEL, "TRACE")
@@ -308,7 +309,7 @@ def python_logging_dropped() -> int:
     when no later record arrives to trigger the ``xbbg.logging`` warning, and
     is ``0`` if forwarding was never enabled.
     """
-    core = sys.modules.get("xbbg._core")
+    core = sys.modules.get("xbbg._native")
     if core is None:
         return 0
     return core._log_bridge_dropped()

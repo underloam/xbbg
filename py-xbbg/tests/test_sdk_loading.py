@@ -188,15 +188,6 @@ def test_load_runtime_failure_raises_the_help_with_every_rejection(sdk):
     assert positions == sorted(positions)
 
 
-def test_help_error_counts_as_an_unavailable_core(sdk):
-    from xbbg import _core_guard
-
-    with pytest.raises(ImportError) as raised:
-        sdk.load_runtime(FakeCore(load_error="nothing found"))
-
-    assert _core_guard.is_native_import_error(raised.value)
-
-
 # --- set_sdk_path --------------------------------------------------------------------------------
 
 

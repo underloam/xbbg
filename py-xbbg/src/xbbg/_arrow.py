@@ -20,7 +20,7 @@ __all__ = ["ArrowField", "ArrowRecordBatch", "ArrowSchema", "ArrowTable"]
 
 def __getattr__(name: str) -> Any:
     if name in __all__:
-        return getattr(import_module("xbbg._core"), name)
+        return getattr(import_module("xbbg._native"), name)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 

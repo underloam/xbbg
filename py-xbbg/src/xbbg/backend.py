@@ -33,6 +33,7 @@ from xbbg._arrow import (
     is_pyarrow_table,
     native_schema,
 )
+from xbbg._native import _core
 from xbbg.services import Format
 
 logger = logging.getLogger(__name__)
@@ -530,9 +531,7 @@ def _attach_xbbg_metadata_attrs(dataframe: Any, table: Any) -> Any:
         if value is None:
             raw = raw.decode() if isinstance(raw, bytes) else raw
             if metadata_key == "xbbg.field_exceptions":
-                from xbbg._core import _decode_field_exceptions
-
-                value = _decode_field_exceptions(raw)
+                value = _core._decode_field_exceptions(raw)
             else:
                 value = raw if metadata_key == "xbbg.bloomberg_request_id" else json.loads(raw)
         if value is not None:

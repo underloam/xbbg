@@ -16,6 +16,7 @@ import warnings
 
 from . import _engine, _request_options, backend as _backend
 from ._dates import DateLike, _fmt_date, _fmt_datetime
+from ._native import _core
 from ._sync import _build_sync_wrapper
 from .backend import Backend, ensure_arrow_table
 from .services import ExtractorHint, Format, Operation, Service
@@ -522,8 +523,6 @@ async def _postprocess_bqr_result(
     column, attributed requests require a broker code (``RuntimeError``
     otherwise), rows are sorted by ``time`` and Bloomberg names are normalized.
     """
-    from . import _core
-
     table = ensure_arrow_table(result)
     reshaped = "path" in table.column_names
     table = await _core.ashape_bqr(table, ticker, _engine._active_key_column(), enforce_broker_codes)

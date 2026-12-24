@@ -98,12 +98,12 @@ def _import_core():
 
 def _build_lazy_attr_exports() -> dict[str, tuple[str, str]]:
     exports = {
-        "EngineConfig": ("_core", "PyEngineConfig"),
+        "EngineConfig": ("_native", "PyEngineConfig"),
         "Engine": ("blp", "Engine"),
     }
     module_groups = (
         ("_sdk", SDK_EXPORTS),
-        ("_core", CORE_EXPORTS),
+        ("_native", CORE_EXPORTS),
         ("_python_logging", PYTHON_LOGGING_EXPORTS),
         ("blp", PACKAGE_BLP_EXPORTS),
         ("backend", BACKEND_EXPORTS),
@@ -117,6 +117,8 @@ def _build_lazy_attr_exports() -> dict[str, tuple[str, str]]:
         for name in names:
             exports[name] = (module_name, name)
 
+    # Registers a callback with the Bloomberg SDK, so it needs the runtime.
+    exports["enable_sdk_logging"] = ("_core", "enable_sdk_logging")
     return exports
 
 

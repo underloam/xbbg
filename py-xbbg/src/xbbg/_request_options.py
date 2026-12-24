@@ -16,6 +16,7 @@ import warnings
 
 from . import _engine
 from ._dates import _fmt_date
+from ._native import _core
 from .services import Format, Operation, Service
 
 logger = logging.getLogger(__name__)
@@ -286,8 +287,6 @@ async def _apresent_historical(
     periodicity: str | None,
 ) -> Any:
     """Apply Excel-style BDH presentation options natively, off the event loop."""
-    from . import _core
-
     return await _core.apresent_historical(
         table,
         presentation.show_date,

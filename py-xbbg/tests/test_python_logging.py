@@ -369,9 +369,10 @@ def test_custom_log_record_factory_requiring_name_and_level_works(probe, emit):
 
 
 def test_python_logging_dropped_does_not_import_core(monkeypatch):
-    monkeypatch.delitem(sys.modules, "xbbg._core", raising=False)
+    for name in ("xbbg._core", "xbbg._native"):
+        monkeypatch.delitem(sys.modules, name, raising=False)
     assert xbbg.python_logging_dropped() == 0
-    assert "xbbg._core" not in sys.modules
+    assert not {"xbbg._core", "xbbg._native"} & sys.modules.keys()
 
 
 def test_disable_drains_queued_records_before_stopping(probe, emit):

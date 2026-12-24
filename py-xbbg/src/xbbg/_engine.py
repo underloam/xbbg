@@ -16,6 +16,7 @@ import threading
 from typing import Any
 import warnings
 
+from . import _core_guard
 from ._sync import _stop_notebook_sync_loop
 
 logger = logging.getLogger(__name__)
@@ -61,6 +62,13 @@ def _mock_engine_active() -> bool:
         return _mock_engine_depth > 0
 
 
+def _native_engine_class() -> Any:
+    """Return ``PyEngine``, first loading the Bloomberg runtime (``ImportError`` when none is found)."""
+    from . import _core
+
+    return _core.PyEngine
+
+
 def _native_engine(engine: Engine) -> Any:
     """Return an Engine's native engine, or explain that it was built offline."""
     native = engine._py_engine
@@ -90,14 +98,14 @@ class Engine:
     """
 
     def __init__(self, **kwargs: Any) -> None:
-        from . import _core
+        from ._native import _core
 
         normalized = _normalize_config_kwargs(kwargs)
         config = _core.PyEngineConfig(**normalized)
         self._config_snapshot = config
         # An Engine built under mock_engine never connects: its mocked requests are
         # answered by middleware, and `_native_engine` explains what else it cannot do.
-        self._py_engine = None if _mock_engine_active() else _core.PyEngine.with_config(config)
+        self._py_engine = None if _mock_engine_active() else _native_engine_class().with_config(config)
         self._scope_tokens: contextvars.ContextVar[tuple[contextvars.Token, ...]] = contextvars.ContextVar(
             f"xbbg_engine_scope_tokens_{id(self)}",
             default=(),
@@ -152,7 +160,7 @@ class Engine:
 def _atexit_cleanup() -> None:
     """Signal interpreter finalization, release the global engine, then wait for native teardown."""
     global _engine
-    core = sys.modules.get("xbbg._core")
+    core = _core_guard.peek_core()
     if core is not None:
         try:
             core._signal_interpreter_shutdown()
@@ -457,7 +465,7 @@ def configure(
     if (num_start_attempts := normalized.get("num_start_attempts")) is not None and num_start_attempts < 1:
         raise ValueError("num_start_attempts must be at least 1")
 
-    from . import _core
+    from ._native import _core
 
     configured = config if config is not None else _core.PyEngineConfig(**normalized)
     with _engine_lock:
@@ -494,16 +502,18 @@ def _get_engine(*, engine: Engine | None = None):
         return _native_engine(scoped)
 
     global _engine
+    if _engine is None:
+        # Outside the lock: finding the Bloomberg runtime can include downloading it.
+        _native_engine_class()
     with _engine_lock:
         if _engine is None:
-            from . import _core
-
+            engine_class = _native_engine_class()
             if _config is not None:
                 logger.debug("Creating PyEngine with config: %s", _config)
-                _engine = _core.PyEngine.with_config(_config)
+                _engine = engine_class.with_config(_config)
             else:
                 logger.debug("Creating PyEngine with default config")
-                _engine = _core.PyEngine()
+                _engine = engine_class()
             logger.info("PyEngine connected to Bloomberg")
         return _engine
 
@@ -567,7 +577,7 @@ def _warn_ticker_key_column(table: Any) -> None:
 
 
 def _normalize_engine_exception(exc: Exception) -> Exception:
-    from . import _core
+    from ._native import _core
     from .exceptions import (
         BlpFieldError,
         BlpLimitError,

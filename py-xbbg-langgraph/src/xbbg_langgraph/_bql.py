@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from ._native import native_helpers
+
 _FIELD = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(?:\(\))?(?:\.[A-Za-z_][A-Za-z0-9_]*(?:\(\))?)*")
 _CURRENCY = re.compile(r"[A-Za-z]{3}")
 
@@ -36,12 +38,11 @@ def currency(value: str) -> str:
 
 def build_query(operation: str, arguments: dict[str, Any], maximum: int) -> str:
     """Use the canonical Rust builder and reject oversized generated queries."""
-    from xbbg import _core
-
+    native = native_helpers()
     builders = {
-        "build_preferreds_query": _core.ext_build_preferreds_query,
-        "build_corporate_bonds_query": _core.ext_build_corporate_bonds_query,
-        "build_etf_holdings_query": _core.ext_build_etf_holdings_query,
+        "build_preferreds_query": native.ext_build_preferreds_query,
+        "build_corporate_bonds_query": native.ext_build_corporate_bonds_query,
+        "build_etf_holdings_query": native.ext_build_etf_holdings_query,
     }
     query = builders[operation](**arguments)
     if len(query) > maximum:

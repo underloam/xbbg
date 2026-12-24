@@ -85,33 +85,18 @@ Example::
 
 from __future__ import annotations
 
-# ruff: noqa: E402  # guarded optional native imports require helper definitions first
-import logging
-
-from xbbg._core_guard import is_native_import_error
-
-logger = logging.getLogger(__name__)
-
-
-class _UnavailableExtension:
-    def __init__(self, name: str, source: ImportError):
-        self.__name__ = name
-        self._source = source
-
-    def __call__(self, *_args, **_kwargs):
-        raise ImportError(f"xbbg.ext.{self.__name__} requires xbbg._core native helpers") from self._source
-
-    def __getattr__(self, attr: str):
-        raise ImportError(f"xbbg.ext.{self.__name__}.{attr} requires xbbg._core native helpers") from self._source
-
-
-def _bind_unavailable(names: tuple[str, ...], source: ImportError) -> None:
-    logger.debug("Skipping native-dependent extension exports", exc_info=True)
-    globals().update({name: _UnavailableExtension(name, source) for name in names})
-
-
-# Sync functions
-# Async functions
+from xbbg.ext.auction import (
+    AUCTION,
+    aauction_snapshot,
+    aresolve_venues,
+    astream_auction,
+    asubscribe_auction,
+    auction_snapshot,
+    imbalance_side,
+    resolve_venues,
+    stream_auction,
+    subscribe_auction,
+)
 from xbbg.ext.bonds import (
     abond_cashflows,
     abond_curve,
@@ -155,102 +140,29 @@ from xbbg.ext.etf import (
     etf_nav_snapshot,
     subscribe_etf_inav,
 )
-from xbbg.ext.identifiers import aissuer_isins, aresolve_isins, issuer_isins, resolve_isins
-from xbbg.ext.indices import aindex_members, index_members
-
-try:
-    from xbbg.ext.auction import (
-        AUCTION,
-        aauction_snapshot,
-        aresolve_venues,
-        astream_auction,
-        asubscribe_auction,
-        auction_snapshot,
-        imbalance_side,
-        resolve_venues,
-        stream_auction,
-        subscribe_auction,
-    )
-except ImportError as exc:
-    if not is_native_import_error(exc):
-        raise
-    _bind_unavailable(
-        (
-            "AUCTION",
-            "aauction_snapshot",
-            "aresolve_venues",
-            "astream_auction",
-            "asubscribe_auction",
-            "auction_snapshot",
-            "imbalance_side",
-            "resolve_venues",
-            "stream_auction",
-            "subscribe_auction",
-        ),
-        exc,
-    )
-
-try:
-    from xbbg.ext.fixed_income import (
-        YieldType,
-        abqr,
-        acorporate_bonds,
-        apreferreds,
-        ayas,
-        bqr,
-        corporate_bonds,
-        preferreds,
-        yas,
-    )
-except ImportError as exc:
-    if not is_native_import_error(exc):
-        raise
-    _bind_unavailable(
-        (
-            "YieldType",
-            "abqr",
-            "acorporate_bonds",
-            "apreferreds",
-            "ayas",
-            "bqr",
-            "corporate_bonds",
-            "preferreds",
-            "yas",
-        ),
-        exc,
-    )
-
-try:
-    from xbbg.ext.futures import (
-        aactive_cdx,
-        aactive_futures,
-        acdx_ticker,
-        active_cdx,
-        active_futures,
-        afut_ticker,
-        afutures_curve,
-        cdx_ticker,
-        fut_ticker,
-        futures_curve,
-    )
-except ImportError as exc:
-    if not is_native_import_error(exc):
-        raise
-    _bind_unavailable(
-        (
-            "aactive_cdx",
-            "aactive_futures",
-            "acdx_ticker",
-            "active_cdx",
-            "active_futures",
-            "afut_ticker",
-            "afutures_curve",
-            "cdx_ticker",
-            "fut_ticker",
-            "futures_curve",
-        ),
-        exc,
-    )
+from xbbg.ext.fixed_income import (
+    YieldType,
+    abqr,
+    acorporate_bonds,
+    apreferreds,
+    ayas,
+    bqr,
+    corporate_bonds,
+    preferreds,
+    yas,
+)
+from xbbg.ext.futures import (
+    aactive_cdx,
+    aactive_futures,
+    acdx_ticker,
+    active_cdx,
+    active_futures,
+    afut_ticker,
+    afutures_curve,
+    cdx_ticker,
+    fut_ticker,
+    futures_curve,
+)
 from xbbg.ext.historical import (
     adividend,
     adividend_yield,
@@ -263,6 +175,8 @@ from xbbg.ext.historical import (
     etf_holdings,
     turnover,
 )
+from xbbg.ext.identifiers import aissuer_isins, aresolve_isins, issuer_isins, resolve_isins
+from xbbg.ext.indices import aindex_members, index_members
 from xbbg.ext.options import (
     ChainPeriodicity,
     ExerciseType,

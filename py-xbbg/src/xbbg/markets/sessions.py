@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from xbbg._core import ext_derive_sessions
+from xbbg._native import _core
 
 if TYPE_CHECKING:
     from xbbg.markets.bloomberg import ExchangeInfo
@@ -52,7 +52,7 @@ def derive_sessions(exchange_info: ExchangeInfo) -> SessionWindows:
     if exchange_info.source == "override" or day is None:
         return SessionWindows(**sessions)
 
-    values = ext_derive_sessions(
+    values = _core.ext_derive_sessions(
         day_start=day[0],
         day_end=day[1],
         mic=exchange_info.mic,

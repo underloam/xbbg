@@ -13,7 +13,7 @@ from __future__ import annotations
 import sys
 import warnings
 
-from . import _core
+from ._native import _core
 
 # Rust base exceptions that are not extended — re-exported as-is.
 BlpError = _core.BlpError
