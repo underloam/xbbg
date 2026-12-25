@@ -244,6 +244,28 @@ pub fn redact_user_info(input: &str) -> String {
     masked
 }
 
+/// The kind of a [`Source`]; also the prefix of install directories and source labels.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum SourceKind {
+    /// A PyPI index.
+    Pypi,
+    /// A conda channel.
+    Conda,
+    /// A single archive.
+    Artifact,
+}
+
+impl SourceKind {
+    /// `pypi`, `conda` or `artifact`.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Pypi => "pypi",
+            Self::Conda => "conda",
+            Self::Artifact => "artifact",
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -315,27 +337,5 @@ mod tests {
             redact_user_info("https://idx.example/simple/"),
             "https://idx.example/simple/"
         );
-    }
-}
-
-/// The kind of a [`Source`]; also the prefix of install directories and source labels.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub enum SourceKind {
-    /// A PyPI index.
-    Pypi,
-    /// A conda channel.
-    Conda,
-    /// A single archive.
-    Artifact,
-}
-
-impl SourceKind {
-    /// `pypi`, `conda` or `artifact`.
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Pypi => "pypi",
-            Self::Conda => "conda",
-            Self::Artifact => "artifact",
-        }
     }
 }
