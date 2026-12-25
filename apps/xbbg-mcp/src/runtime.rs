@@ -313,18 +313,26 @@ mod tests {
         }
     }
 
+    /// Lets a test end the first attempt: `wait` returns once the sender is dropped. An attempt
+    /// left to itself can fail before the first call, which then starts the next one.
+    fn gate() -> (mpsc::Sender<()>, impl Fn() + Send + Sync) {
+        let (finish, finished) = mpsc::channel();
+        let finished = Mutex::new(finished);
+        let wait = move || {
+            let _ = finished.lock().unwrap().recv();
+        };
+        (finish, wait)
+    }
+
     #[tokio::test]
     async fn calls_made_during_an_attempt_share_its_outcome() {
         let attempts = Arc::new(AtomicUsize::new(0));
-        let (finish, finished) = mpsc::channel::<()>();
-        let finished = Mutex::new(finished);
+        let (finish, wait) = gate();
         let loader = RuntimeLoader::start({
             let attempts = Arc::clone(&attempts);
             move || {
-                let attempt = attempts.fetch_add(1, Ordering::SeqCst);
-                // Returns when the test drops the other end.
-                let _ = finished.lock().unwrap().recv();
-                Err(failure(attempt))
+                wait();
+                Err(failure(attempts.fetch_add(1, Ordering::SeqCst)))
             }
         });
 
@@ -346,15 +354,20 @@ mod tests {
     #[tokio::test]
     async fn a_call_after_a_failure_tries_again_until_the_runtime_is_loaded() {
         let attempts = Arc::new(AtomicUsize::new(0));
+        let (finish, wait) = gate();
         let loader = RuntimeLoader::start({
             let attempts = Arc::clone(&attempts);
-            move || match attempts.fetch_add(1, Ordering::SeqCst) {
-                attempt @ 0..=1 => Err(failure(attempt)),
-                _ => Ok(()),
+            move || {
+                wait();
+                match attempts.fetch_add(1, Ordering::SeqCst) {
+                    attempt @ 0..=1 => Err(failure(attempt)),
+                    _ => Ok(()),
+                }
             }
         });
 
-        assert_eq!(loader.loaded().await.unwrap_err().reason, "attempt 0");
+        let (first, ()) = tokio::join!(biased; loader.loaded(), async move { drop(finish) });
+        assert_eq!(first.unwrap_err().reason, "attempt 0");
         assert_eq!(loader.loaded().await.unwrap_err().reason, "attempt 1");
         loader.loaded().await.unwrap();
         loader.loaded().await.unwrap();
@@ -395,12 +408,15 @@ mod tests {
     #[tokio::test]
     async fn an_attempt_that_panics_fails_its_calls_and_is_followed_by_another() {
         let attempts = AtomicUsize::new(0);
+        let (finish, wait) = gate();
         let loader = RuntimeLoader::start(move || {
+            wait();
             assert_ne!(attempts.fetch_add(1, Ordering::SeqCst), 0, "synthetic");
             Ok(())
         });
 
-        let error = loader.loaded().await.unwrap_err();
+        let (first, ()) = tokio::join!(biased; loader.loaded(), async move { drop(finish) });
+        let error = first.unwrap_err();
         assert!(error.reason.contains("without a result"), "{error}");
         loader.loaded().await.unwrap();
     }
