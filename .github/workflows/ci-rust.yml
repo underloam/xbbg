@@ -44,25 +44,22 @@ jobs:
         with:
           detect-only: "true"
 
-      # PRs build/test a reduced macOS Python slice (3.11, 3.15, 3.15t) to stay within
-      # GitHub's 5-concurrent macOS runner limit; main runs every supported version.
+      # GitHub runs at most 5 macOS jobs at a time, so macOS covers only the oldest, the newest
+      # and the newest free-threaded Python. Linux and Windows cover every supported version, and
+      # the release workflow builds and smoke-tests a macOS wheel for each one.
       - name: Compute Python build and test matrices
         id: matrix
-        env:
-          FULL_MACOS: ${{ github.ref == 'refs/heads/main' && 'true' || 'false' }}
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json
-          import os
 
-          full_macos = os.environ["FULL_MACOS"] == "true"
           all_pythons = ["3.11", "3.12", "3.13", "3.14", "3.15", "3.14t", "3.15t"]
           all_regular = ["3.11", "3.12", "3.13", "3.14", "3.15"]
           all_ft = ["3.14t", "3.15t"]
 
-          macos_build = all_pythons if full_macos else ["3.11", "3.15", "3.15t"]
-          macos_test = all_regular if full_macos else ["3.11", "3.15"]
-          macos_ft = all_ft if full_macos else ["3.15t"]
+          macos_build = ["3.11", "3.15", "3.15t"]
+          macos_test = ["3.11", "3.15"]
+          macos_ft = ["3.15t"]
 
           build_include = [
               *[
