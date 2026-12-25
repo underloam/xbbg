@@ -941,6 +941,8 @@ jobs:
   java-test:
     name: Java Test (${{ matrix.platform }})
     needs: [sdk-version, java-natives]
+    # Runs without the natives that never got a machine; see the test job.
+    if: ${{ !cancelled() && needs.java-natives.result != 'failure' && needs.java-natives.result != 'skipped' }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -1272,6 +1274,11 @@ jobs:
   test:
     name: Test (Python ${{ matrix.python }}, ${{ matrix.os }})
     needs: [sdk-version, build]
+    # GitHub often has no Mac for a build. By default that one missing build would skip these
+    # tests on every platform. Its result is then "abandoned", a value GitHub does not document,
+    # so rule out the other results instead. Tests whose own build is missing fail at the
+    # download, and CI Status stays red.
+    if: ${{ !cancelled() && needs.build.result != 'failure' && needs.build.result != 'skipped' }}
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.sdk-version.outputs.test-matrix) }}
@@ -1420,6 +1427,8 @@ jobs:
   test-freethreaded:
     name: Test free-threaded (Python ${{ matrix.python }}, ${{ matrix.os }})
     needs: [sdk-version, build]
+    # Runs without the builds that never got a machine; see the test job.
+    if: ${{ !cancelled() && needs.build.result != 'failure' && needs.build.result != 'skipped' }}
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.sdk-version.outputs.freethreaded-matrix) }}
@@ -1551,6 +1560,8 @@ jobs:
   floors:
     name: Declared floors (lowest-direct, Python 3.11)
     needs: [sdk-version, build]
+    # Runs without the builds that never got a machine; see the test job.
+    if: ${{ !cancelled() && needs.build.result != 'failure' && needs.build.result != 'skipped' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -1621,6 +1632,8 @@ jobs:
   dataframe-previous-majors:
     name: Previous dataframe majors (pandas 2, polars 1)
     needs: [sdk-version, build]
+    # Runs without the builds that never got a machine; see the test job.
+    if: ${{ !cancelled() && needs.build.result != 'failure' && needs.build.result != 'skipped' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
