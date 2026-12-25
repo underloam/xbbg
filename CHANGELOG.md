@@ -36,6 +36,7 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 ### Security
 
 - **Every package that can download a Bloomberg runtime builds with `rustix` 1.1.7 (RUSTSEC-2026-0486).** `rustix` 1.1.5 marked unwritten bytes as initialized when it read an extended file attribute into an empty buffer. The downloader's archive and cache libraries pull it in on Linux and macOS. `cargo deny` now checks indirect dependencies for unsound and unmaintained crates too, which is how this one surfaced. No published crate depends on `rustix`.
+- **Patched JavaScript dev tooling.** Both JavaScript locks take `vite` 8.3.8, fixing the remote code execution through a network-exposed development server in [GHSA-p4f5-76q4-ffq7](https://github.com/advisories/GHSA-p4f5-76q4-ffq7) (8.3.0 to 8.3.6). Only the test runner uses `vite`; it does not ship in `@xbbg/core` or `@xbbg/langgraph`.
 
 ## [1.9.0] - 2026-12-09
 
