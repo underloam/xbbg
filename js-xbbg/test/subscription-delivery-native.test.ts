@@ -11,6 +11,7 @@ import type {
   NativeSubscription,
   NativeSubscriptionDelivery,
 } from '../src/napi';
+import { ensureBloombergRuntimeAsync } from '../src/native/load-addon';
 import type { ResultMetadata, StreamOptions, SubscriptionDelivery } from '../src/types';
 import { int32ArrowBatch, ipcFileFromBatch, jsonValue } from './subscription-fixtures';
 
@@ -98,6 +99,8 @@ describe.skipIf(!enabled)('native subscription deliveries', () => {
     // Static package import would load the addon even in native-free test runs.
     api = await import('../src/index.js');
     addon = createRequire(__filename)(nativePath) as SubscriptionFixtureAddon;
+    // The fixture starts no engine, which is what loads the runtime for real subscriptions.
+    await ensureBloombergRuntimeAsync();
   });
 
   afterEach(() => {
