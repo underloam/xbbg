@@ -1696,6 +1696,7 @@ jobs:
       # installed above. Run directly, it follows the rust-toolchain.toml some of them ship and
       # fails while downloading components.
       - name: Run cargo-geiger
+        shell: bash
         run: |
           status=0
           scan() {
