@@ -948,13 +948,20 @@ jobs:
         include:
           - platform: linux-x86_64
             os: ubuntu-latest
+            mvnw: ./mvnw
           # Exactly one configuration (windows-x86_64, Java 21) enforces the JaCoCo minimums
           # (-Pcoverage); they were measured with the native and subscription fixture tests.
+          #
+          # mvnw.cmd, because ./mvnw needs unzip and the Windows images dropped it in December
+          # 2026: it then downloads the .tar.gz and rejects it against the .zip checksum
+          # (apache/maven-wrapper#425).
           - platform: windows-x86_64
             os: windows-latest
+            mvnw: ./mvnw.cmd
             coverage: true
           - platform: macos-aarch64
             os: macos-15
+            mvnw: ./mvnw
     runs-on: ${{ matrix.os }}
     env:
       BLPAPI_VERSION: ${{ needs.sdk-version.outputs.version }}
@@ -1027,7 +1034,7 @@ jobs:
             if [[ "$RUN_COVERAGE" == "true" && "$jdk" == "21" ]]; then
               coverage="-Pcoverage"
             fi
-            ./mvnw -B "-Dtest.jdk=$jdk" -Dxbbg.requireNatives=true ${coverage:+"$coverage"} verify < /dev/null
+            ${{ matrix.mvnw }} -B "-Dtest.jdk=$jdk" -Dxbbg.requireNatives=true ${coverage:+"$coverage"} verify < /dev/null
             echo "::endgroup::"
           done
 
@@ -1039,7 +1046,7 @@ jobs:
         env:
           # setup-java registers the resolved version (e.g. 27.0.1+8) as the toolchain version.
           TEST_JDK: ${{ steps.latest-jdk.outputs.version }}
-        run: ./mvnw -B "-Dtest.jdk=$TEST_JDK" -Dxbbg.requireNatives=true verify < /dev/null
+        run: ${{ matrix.mvnw }} -B "-Dtest.jdk=$TEST_JDK" -Dxbbg.requireNatives=true verify < /dev/null
 
   java-consumer-smoke:
     name: Java Consumer Smoke (${{ matrix.platform }})
@@ -1051,10 +1058,14 @@ jobs:
         include:
           - platform: linux-x86_64
             os: ubuntu-latest
+            mvnw: ./mvnw
+          # mvnw.cmd for the reason given in java-test.
           - platform: windows-x86_64
             os: windows-latest
+            mvnw: ./mvnw.cmd
           - platform: macos-aarch64
             os: macos-15
+            mvnw: ./mvnw
     runs-on: ${{ matrix.os }}
     env:
       BLPAPI_VERSION: ${{ needs.sdk-version.outputs.version }}
@@ -1116,7 +1127,7 @@ jobs:
         shell: bash
         run: |
           for jdk in 8 11 17 21 25; do
-            ./mvnw -B -Dmaven.repo.local="$RUNNER_TEMP/consumer-m2" -Drun.jdk="$jdk" -Dxbbg.repo.url="$XBBG_REPO_URL" \
+            ${{ matrix.mvnw }} -B -Dmaven.repo.local="$RUNNER_TEMP/consumer-m2" -Drun.jdk="$jdk" -Dxbbg.repo.url="$XBBG_REPO_URL" \
               -Dconsumer.blpapiArtifact="$BLPAPI_WHEEL" verify < /dev/null
           done
 
