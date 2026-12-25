@@ -55,6 +55,7 @@ async def test_timeout_restores_engine_scope_and_finishes_handler_cleanup():
 
 def test_helper_tools_run_without_a_bloomberg_runtime():
     """Only tools that request data may need Bloomberg's library; the rest compute locally."""
+    pytest.importorskip("xbbg._native", reason="xbbg 1.9 and earlier load the runtime with the native module")
     script = textwrap.dedent(
         """
         from xbbg import _sdk
