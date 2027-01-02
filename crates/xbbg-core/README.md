@@ -60,7 +60,7 @@ xbbg_core::load_system("libblpapi3_64.so")?;   // "blpapi3_64.dll" on Windows
 
 A library that cannot be used is refused with the reason: `SdkLoadError::Open` carries the operating system's message, and `SdkLoadError::MissingSymbol` names the functions the library lacks (a runtime older than this build needs, or no Bloomberg runtime at all).
 
-Choosing the library path is the caller's job. Hosts call `xbbg_host::sdk::locate_and_load`, which runs the shared search order in `xbbg_sdk::locate` (an explicit path, `BLPAPI_LIB_DIR`, `BLPAPI_ROOT`, `XBBG_DEV_SDK_ROOT`, a vendored SDK, the Terminal, the OS library path, `load_system`, the xbbg cache). Test binaries load the runtime before `main` (a `ctor` using `xbbg_sdk::locate::locate`, a dev-dependency), so `BLPAPI_ROOT` or `BLPAPI_LIB_DIR` must point at a Bloomberg runtime when running `cargo test` or `cargo bench`.
+Choosing the library path is the caller's job. Direct Rust callers can use the published `xbbg-sdk` crate (`xbbg_sdk::locate::locate`, zero network dependencies by default) to run the same shared search order that the language bindings use (an explicit path, `BLPAPI_LIB_DIR`, `BLPAPI_ROOT`, `XBBG_DEV_SDK_ROOT`, a vendored SDK, the Terminal, the OS library path, `load_system`, the xbbg cache). Test binaries load the runtime before `main` (a `ctor` using `xbbg_sdk::locate::locate`), so `BLPAPI_ROOT` or `BLPAPI_LIB_DIR` must point at a Bloomberg runtime when running `cargo test` or `cargo bench`.
 
 ## Features
 

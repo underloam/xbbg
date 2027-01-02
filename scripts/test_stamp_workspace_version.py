@@ -26,6 +26,7 @@ xbbg-arrow = {{ path = "crates/xbbg-arrow", version = "{version}" }}
 xbbg-async = {{ path = "crates/xbbg-async", version = "{version}", default-features = false }}
 xbbg-ext = {{ path = 'crates/xbbg-ext', version = '{version}' }}
 xbbg-log = {{ path = "crates/xbbg-log", version = "{version}" }} # version = "1.4.7" }}
+xbbg-sdk = {{ path = "crates/xbbg-sdk", version = "{version}" }}
 xbbg-recipes = {{ path = "crates/xbbg-recipes", version = "{version}", default-features = false }}
 third-party = {{ version = "1.4.7", features = ["version = '1.4.7'"] }}
 

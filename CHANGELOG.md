@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 
 ### Added
 
+- **`xbbg-sdk` is published on crates.io.** Direct Rust users of `xbbg_core` and `xbbg-async` can now use `xbbg_sdk::locate::locate` to find the Bloomberg runtime with the same search order as the Python, Node, Java, and MCP packages, instead of discovering `libblpapi3_64` / `blpapi3_64.dll` themselves. Default features build only the resolver (`hex`, `serde`, `serde_json`, `sha2`, zero network dependencies); the PyPI/conda/archive downloader stays opt-in behind the `provision` feature.
 - **`xbbg-langgraph` supports Python 3.15.** Every package it depends on now publishes Python 3.15 wheels, so the adapter drops its `<3.15` bound and CI tests it on 3.15.
 
 ### Changed

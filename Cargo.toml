@@ -81,10 +81,10 @@ xbbg-async = { path = "crates/xbbg-async", version = "1.9.0", default-features =
 xbbg-ext = { path = "crates/xbbg-ext", version = "1.9.0" }
 xbbg-log = { path = "crates/xbbg-log", version = "1.9.0" }
 xbbg-recipes = { path = "crates/xbbg-recipes", version = "1.9.0", default-features = false }
+xbbg-sdk = { path = "crates/xbbg-sdk", version = "1.9.0" }
 # Unpublished crates: only unpublished bindings depend on them, so they carry no
 # version and stay out of `scripts/stamp_workspace_version.py`.
 xbbg-host = { path = "crates/xbbg-host", default-features = false }
-xbbg-sdk = { path = "crates/xbbg-sdk" }
 
 # ── Arrow columnar carriers ───────────────────────────────────────────────────
 # 59.3.2 is the patched floor for RUSTSEC-2026-0442: published crates must not

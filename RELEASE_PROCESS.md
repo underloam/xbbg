@@ -101,7 +101,7 @@ Go to **GitHub Actions** > **Bump Version and Create Release** > **Run workflow*
 5. **Git Tag**: Creates `vX.Y.Z` tag and pushes it
 6. **GitHub Release**: Creates release with notes from CHANGELOG
 7. **crates.io Publish**: `semantic_version.yml` calls `crates-publish.yml` directly as a
-   dependent job, so the six published Rust crates go out in dependency order with no
+   dependent job, so the seven published Rust crates go out in dependency order with no
    manual step. Stable versions only; pre-releases are skipped.
 
 Cargo stamping also runs when `create_release=false`, because that mode still creates a tag. Python prerelease versions are normalized to Cargo SemVer (`1.5.0rc2` becomes `1.5.0-rc.2`).
@@ -221,7 +221,7 @@ adapting, reverse engineering, decompiling, or disassembling, is not permitted",
 and bindgen output is plausibly an adaptation of the SDK headers. Resolve the
 licensing question before adding one.
 
-`xbbg-log` and `xbbg-ext` are SDK-free and document normally on docs.rs.
+`xbbg-sdk`, `xbbg-log` and `xbbg-ext` are SDK-free and document normally on docs.rs.
 
 #### crates.io trusted publishing setup
 
@@ -242,8 +242,8 @@ dispatch still succeeds.
 For every entry use repository owner `underloam`, repository `xbbg`, and leave the
 environment blank.
 
-Before releasing after an organization rename, confirm all 12 entries use the
-current owner (6 crates × 2 workflows). No `CARGO_REGISTRY_TOKEN` secret is needed.
+Before releasing after an organization rename, confirm all 14 entries use the
+current owner (7 crates × 2 workflows). No `CARGO_REGISTRY_TOKEN` secret is needed.
 Keep both entries for every crate: dropping `semantic_version.yml` breaks
 automatic releases while leaving manual dispatch working.
 

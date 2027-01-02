@@ -5,8 +5,13 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+homepage.workspace = true
+readme = "README.md"
 description = "Locate and provision the Bloomberg BLPAPI runtime from PyPI indexes, conda channels or artifacts; never links blpapi"
-publish = false
+keywords = ["blpapi", "bloomberg", "sdk", "xbbg"]
+categories = ["api-bindings", "finance"]
+publish = ["crates-io"]
+include = ["src/**/*.rs", "tests/**/*.rs", "Cargo.toml", "README.md"]
 
 [features]
 # The default build is the resolver only: platform names, cache layout, `provenance.json` and

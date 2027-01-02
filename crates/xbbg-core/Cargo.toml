@@ -42,7 +42,7 @@ libc = { workspace = true, optional = true }
 
 [dev-dependencies]
 # Loads the Bloomberg runtime before main in this crate's test binaries and examples, finding it
-# with xbbg-sdk's environment lookup. Path-only, so it is stripped when the crate is published.
+# with xbbg-sdk's environment lookup.
 ctor = { workspace = true }
 xbbg-sdk = { workspace = true }
 

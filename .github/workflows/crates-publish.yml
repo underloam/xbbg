@@ -70,12 +70,13 @@ env:
   # Dependency order. Each crate is published only after everything it depends
   # on is live in the index:
   #   xbbg-blpapi-sys  (no internal deps)
+  #   xbbg-sdk         (no internal deps)
   #   xbbg-log         (no internal deps)
   #   xbbg-ext         (no internal deps)
-  #   xbbg_core        -> xbbg-blpapi-sys
-  #   xbbg-async       -> xbbg_core, xbbg-ext, xbbg-log
-  #   xbbg-recipes     -> xbbg-async, xbbg-ext, xbbg-log
-  CRATE_ORDER: xbbg-blpapi-sys xbbg-log xbbg-ext xbbg_core xbbg-async xbbg-recipes
+  #   xbbg_core        -> xbbg-blpapi-sys, xbbg-sdk (dev)
+  #   xbbg-async       -> xbbg_core, xbbg-ext, xbbg-log, xbbg-sdk (dev)
+  #   xbbg-recipes     -> xbbg-async, xbbg-ext, xbbg-log, xbbg-sdk (dev)
+  CRATE_ORDER: xbbg-blpapi-sys xbbg-sdk xbbg-log xbbg-ext xbbg_core xbbg-async xbbg-recipes
 
 jobs:
   publish:
@@ -224,9 +225,9 @@ jobs:
 
           internal_dependencies() {
             case "$1" in
-              xbbg_core)    echo "xbbg-blpapi-sys" ;;
-              xbbg-async)   echo "xbbg_core xbbg-ext xbbg-log" ;;
-              xbbg-recipes) echo "xbbg-async xbbg-ext xbbg-log" ;;
+              xbbg_core)    echo "xbbg-blpapi-sys xbbg-sdk" ;;
+              xbbg-async)   echo "xbbg_core xbbg-ext xbbg-log xbbg-sdk" ;;
+              xbbg-recipes) echo "xbbg-async xbbg-ext xbbg-log xbbg-sdk" ;;
               *)            echo "" ;;
             esac
           }

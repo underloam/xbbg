@@ -17,6 +17,7 @@ INTERNAL_DEPENDENCIES = (
     "xbbg-ext",
     "xbbg-log",
     "xbbg-recipes",
+    "xbbg-sdk",
 )
 
 _NUMBER = r"(?:0|[1-9][0-9]*)"
