@@ -428,7 +428,11 @@ jobs:
 
   check-macos:
     name: Check (macOS)
-    needs: [sdk-version, generate-bindings]
+    # Wave 1 already requests 5 macOS runners (build x3, core-packages, java-natives),
+    # which is GitHub's concurrent macOS limit. Waiting on test keeps peak macOS
+    # concurrency within 5 without delaying any Linux or Windows job.
+    needs: [sdk-version, generate-bindings, test]
+    if: ${{ !cancelled() && needs.generate-bindings.result == 'success' }}
     runs-on: macos-latest
     env:
       BLPAPI_VERSION: ${{ needs.sdk-version.outputs.version }}
